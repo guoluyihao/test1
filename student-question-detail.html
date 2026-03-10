@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学生试题作答详情 - 教师分析系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            color: white;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-left h1 {
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+
+        .back-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 10px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .back-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* 题号切换 */
+        .question-nav {
+            background: white;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            overflow-x: auto;
+        }
+
+        .question-btn {
+            padding: 8px 16px;
+            border: 1px solid #e5e7eb;
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.3s;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .question-btn:hover {
+            border-color: #2563eb;
+            color: #2563eb;
+        }
+
+        .question-btn.active {
+            background: #2563eb;
+            color: white;
+            border-color: #2563eb;
+        }
+
+        /* 主要内容 */
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .section {
+            background: white;
+            border-radius: 8px;
+            padding: 24px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        /* 试题内容 */
+        .question-content {
+            margin-bottom: 16px;
+        }
+
+        .question-text {
+            font-size: 14px;
+            color: #333;
+            line-height: 1.8;
+            margin-bottom: 16px;
+            padding: 12px;
+            background: #f9fafb;
+            border-radius: 6px;
+        }
+
+        .question-image {
+            width: 100%;
+            max-height: 300px;
+            border-radius: 6px;
+            margin-bottom: 16px;
+            background: #f9fafb;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #999;
+            font-size: 13px;
+        }
+
+        .answer-section {
+            margin-top: 16px;
+        }
+
+        .answer-label {
+            font-size: 12px;
+            color: #666;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .answer-content {
+            font-size: 14px;
+            color: #333;
+            padding: 12px;
+            background: #f0fdf4;
+            border-left: 3px solid #16a34a;
+            border-radius: 4px;
+            line-height: 1.8;
+        }
+
+        /* 学生作答 */
+        .student-answer {
+            margin-bottom: 16px;
+        }
+
+        .answer-options {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .option {
+            padding: 12px;
+            border: 2px solid #e5e7eb;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 13px;
+        }
+
+        .option:hover {
+            border-color: #2563eb;
+            background: #f0f4f8;
+        }
+
+        .option.selected {
+            border-color: #2563eb;
+            background: #dbeafe;
+            color: #2563eb;
+            font-weight: 600;
+        }
+
+        .option.correct {
+            border-color: #16a34a;
+            background: #f0fdf4;
+            color: #16a34a;
+        }
+
+        .option.incorrect {
+            border-color: #dc2626;
+            background: #fef2f2;
+            color: #dc2626;
+        }
+
+        .student-answer-image {
+            width: 100%;
+            max-height: 400px;
+            border: 2px solid #e5e7eb;
+            border-radius: 6px;
+            background: #f9fafb;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #999;
+            font-size: 13px;
+        }
+
+        /* 分析框 */
+        .analysis-box {
+            background: #fef3c7;
+            border-left: 4px solid #f59e0b;
+            padding: 12px;
+            border-radius: 4px;
+            margin-bottom: 16px;
+        }
+
+        .analysis-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: #92400e;
+            margin-bottom: 8px;
+        }
+
+        .analysis-content {
+            font-size: 13px;
+            color: #78350f;
+            line-height: 1.6;
+        }
+
+        .suggestion-box {
+            background: #dbeafe;
+            border-left: 4px solid #2563eb;
+            padding: 12px;
+            border-radius: 4px;
+        }
+
+        .suggestion-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: #1e40af;
+            margin-bottom: 8px;
+        }
+
+        .suggestion-content {
+            font-size: 13px;
+            color: #1e40af;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-content">
+            <div class="header-left">
+                <h1>学生试题作答详情</h1>
+            </div>
+            <button class="back-btn" onclick="history.back()">← 返回</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- 题号切换 -->
+        <div class="question-nav" id="questionNav">
+            <!-- 动态生成题号按钮 -->
+        </div>
+
+        <!-- 主要内容 -->
+        <div class="main-content">
+            <!-- 试题内容 -->
+            <div class="section">
+                <div class="section-title">试题内容</div>
+                <div class="question-content">
+                    <div class="question-text" id="questionText">
+                        一个物体从静止开始做匀加速直线运动，第1秒内的位移是0.5m，求该物体的加速度。
+                    </div>
+                    <div class="question-image">试题配图（如有）</div>
+                </div>
+
+                <div class="answer-section">
+                    <div class="answer-label">标准答案</div>
+                    <div class="answer-content" id="standardAnswer">
+                        根据匀加速直线运动的位移公式：s = ½at²<br>
+                        第1秒内的位移：s₁ = ½a·1² = 0.5a = 0.5m<br>
+                        因此：a = 1 m/s²
+                    </div>
+                </div>
+            </div>
+
+            <!-- 学生作答 -->
+            <div class="section">
+                <div class="section-title">学生作答 - 秦思雨</div>
+                
+                <div class="student-answer">
+                    <div class="answer-label">学生选择</div>
+                    <div class="answer-options" id="studentAnswerOptions">
+                        <!-- 动态生成选项 -->
+                    </div>
+                </div>
+
+                <div id="studentAnswerImage" style="display: none;">
+                    <div class="answer-label">学生作答图片</div>
+                    <div class="student-answer-image">
+                        学生手写作答扫描图
+                    </div>
+                </div>
+
+                <div class="analysis-box">
+                    <div class="analysis-title">❌ 错因分析</div>
+                    <div class="analysis-content" id="errorAnalysis">
+                        学生选择了错误的选项，说明对匀加速直线运动的位移公式理解不够深入，可能混淆了平均速度法和位移公式法。
+                    </div>
+                </div>
+
+                <div class="suggestion-box">
+                    <div class="suggestion-title">💡 提分建议</div>
+                    <div class="suggestion-content" id="suggestion">
+                        1. 重点复习匀加速直线运动的基本公式，特别是位移公式的推导过程<br>
+                        2. 练习相似题目，加强对公式的理解和应用<br>
+                        3. 注意题目中的关键信息，如"第1秒内"的含义
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 试题数据
+        const questions = [
+            {
+                id: 1,
+                type: '选择题',
+                text: '一个物体从静止开始做匀加速直线运动，第1秒内的位移是0.5m，求该物体的加速度。',
+                standardAnswer: '根据匀加速直线运动的位移公式：s = ½at²<br>第1秒内的位移：s₁ = ½a·1² = 0.5a = 0.5m<br>因此：a = 1 m/s²',
+                options: ['A. 0.5 m/s²', 'B. 1 m/s²', 'C. 2 m/s²', 'D. 4 m/s²'],
+                studentAnswer: 'A',
+                correctAnswer: 'B',
+                errorAnalysis: '学生选择了错误的选项，说明对匀加速直线运动的位移公式理解不够深入，可能混淆了平均速度法和位移公式法。',
+                suggestion: '1. 重点复习匀加速直线运动的基本公式，特别是位移公式的推导过程<br>2. 练习相似题目，加强对公式的理解和应用<br>3. 注意题目中的关键信息，如"第1秒内"的含义'
+            },
+            {
+                id: 2,
+                type: '选择题',
+                text: '物体做圆周运动时，向心力的方向始终指向圆心。',
+                standardAnswer: '正确。向心力是使物体做圆周运动的力，其方向始终指向圆心，大小为 F = mv²/r = mω²r',
+                options: ['A. 正确', 'B. 错误'],
+                studentAnswer: 'A',
+                correctAnswer: 'A',
+                errorAnalysis: '学生答题正确。',
+                suggestion: '继续保持，该知识点掌握良好。'
+            },
+            {
+                id: 3,
+                type: '填空题',
+                text: '万有引力常数G = _____ N·m²/kg²',
+                standardAnswer: '6.67 × 10⁻¹¹',
+                options: null,
+                studentAnswer: '6.67 × 10⁻¹¹',
+                correctAnswer: '6.67 × 10⁻¹¹',
+                errorAnalysis: '学生答题正确。',
+                suggestion: '继续保持，该知识点掌握良好。'
+            },
+            {
+                id: 4,
+                type: '解答题',
+                text: '一个质量为2kg的物体，受到水平推力F = 10N，物体与地面的摩擦系数μ = 0.2。求物体的加速度。',
+                standardAnswer: '已知：m = 2kg，F = 10N，μ = 0.2，g = 10m/s²<br>摩擦力：f = μmg = 0.2 × 2 × 10 = 4N<br>合力：F合 = F - f = 10 - 4 = 6N<br>加速度：a = F合/m = 6/2 = 3 m/s²',
+                options: null,
+                studentAnswer: '部分正确，计算过程中摩擦力计算有误',
+                correctAnswer: '3 m/s²',
+                errorAnalysis: '学生在计算摩擦力时出现错误，可能对摩擦力的计算公式理解不清。',
+                suggestion: '1. 复习摩擦力的计算公式 f = μN<br>2. 注意区分静摩擦力和动摩擦力<br>3. 加强对牛顿第二定律的应用训练'
+            }
+        ];
+
+        let currentQuestionId = 1;
+
+        // 获取URL参数
+        function getQueryParam(param) {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get(param);
+        }
+
+        // 初始化页面
+        function init() {
+            currentQuestionId = parseInt(getQueryParam('questionId')) || 1;
+            renderQuestionNav();
+            renderQuestion();
+        }
+
+        // 渲染题号导航
+        function renderQuestionNav() {
+            const nav = document.getElementById('questionNav');
+            nav.innerHTML = questions.map(q => `
+                <button class="question-btn ${q.id === currentQuestionId ? 'active' : ''}" onclick="switchQuestion(${q.id})">
+                    第${q.id}题
+                </button>
+            `).join('');
+        }
+
+        // 切换试题
+        function switchQuestion(questionId) {
+            currentQuestionId = questionId;
+            renderQuestionNav();
+            renderQuestion();
+        }
+
+        // 渲染试题
+        function renderQuestion() {
+            const question = questions.find(q => q.id === currentQuestionId);
+            if (!question) return;
+
+            document.getElementById('questionText').innerHTML = question.text;
+            document.getElementById('standardAnswer').innerHTML = question.standardAnswer;
+            document.getElementById('errorAnalysis').innerHTML = question.errorAnalysis;
+            document.getElementById('suggestion').innerHTML = question.suggestion;
+
+            // 渲染学生答案
+            if (question.type === '选择题') {
+                const optionsContainer = document.getElementById('studentAnswerOptions');
+                optionsContainer.innerHTML = question.options.map((opt, index) => {
+                    const letter = String.fromCharCode(65 + index);
+                    let className = '';
+                    if (letter === question.studentAnswer) {
+                        className = 'selected';
+                        if (question.studentAnswer === question.correctAnswer) {
+                            className += ' correct';
+                        } else {
+                            className += ' incorrect';
+                        }
+                    }
+                    if (letter === question.correctAnswer && letter !== question.studentAnswer) {
+                        className = 'correct';
+                    }
+                    return `<div class="option ${className}">${opt}</div>`;
+                }).join('');
+                document.getElementById('studentAnswerImage').style.display = 'none';
+            } else if (question.type === '填空题') {
+                const optionsContainer = document.getElementById('studentAnswerOptions');
+                optionsContainer.innerHTML = `
+                    <div class="option ${question.studentAnswer === question.correctAnswer ? 'correct' : 'incorrect'}">
+                        学生答案：${question.studentAnswer}
+                    </div>
+                    ${question.studentAnswer !== question.correctAnswer ? `<div class="option correct">正确答案：${question.correctAnswer}</div>` : ''}
+                `;
+                document.getElementById('studentAnswerImage').style.display = 'none';
+            } else if (question.type === '解答题') {
+                const optionsContainer = document.getElementById('studentAnswerOptions');
+                optionsContainer.innerHTML = `<div class="option">学生作答：${question.studentAnswer}</div>`;
+                document.getElementById('studentAnswerImage').style.display = 'block';
+            }
+        }
+
+        // 页面加载时初始化
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>

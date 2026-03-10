@@ -1,0 +1,1409 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>试卷讲解详情 - 教师分析系统</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            color: white;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-left h1 {
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+
+        .header-left p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .back-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 10px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .back-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .class-selector {
+            background: white;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .class-selector label {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .class-selector select {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 0;
+            background: white;
+            border-radius: 8px 8px 0 0;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        .tab {
+            padding: 16px 24px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            color: #666;
+            border: none;
+            background: none;
+            transition: all 0.3s;
+            border-bottom: 3px solid transparent;
+            position: relative;
+            bottom: -2px;
+        }
+
+        .tab:hover {
+            color: #2563eb;
+        }
+
+        .tab.active {
+            color: #2563eb;
+            border-bottom-color: #2563eb;
+        }
+
+        .tab-content {
+            display: none;
+            background: white;
+            padding: 24px;
+            border-radius: 0 0 8px 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* ===== 整体分析 Tab ===== */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .metric-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #e8ecf1 100%);
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid #2563eb;
+        }
+
+        .metric-card.success {
+            border-left-color: #10b981;
+        }
+
+        .metric-card.warning {
+            border-left-color: #f59e0b;
+        }
+
+        .metric-card.danger {
+            border-left-color: #ef4444;
+        }
+
+        .metric-label {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .metric-value {
+            font-size: 28px;
+            font-weight: bold;
+            color: #1a1a1a;
+        }
+
+        .metric-change {
+            font-size: 12px;
+            color: #10b981;
+            margin-top: 8px;
+        }
+
+        .metric-change.negative {
+            color: #ef4444;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        .chart-container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid #e5e7eb;
+            position: relative;
+            height: 300px;
+        }
+
+        .chart-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 12px;
+        }
+
+        .ai-suggestion {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            border-left: 4px solid #f59e0b;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 24px;
+        }
+
+        .ai-suggestion-title {
+            font-weight: 600;
+            color: #92400e;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .ai-suggestion-content {
+            color: #78350f;
+            line-height: 1.6;
+            font-size: 14px;
+        }
+
+        /* ===== 成绩 Tab ===== */
+        .score-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+
+        .score-table thead {
+            background: #f9fafb;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        .score-table th {
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            color: #333;
+            font-size: 14px;
+        }
+
+        .score-table td {
+            padding: 12px;
+            border-bottom: 1px solid #e5e7eb;
+            font-size: 14px;
+        }
+
+        .score-table tbody tr:hover {
+            background: #f9fafb;
+        }
+
+        .student-name {
+            color: #2563eb;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .student-name:hover {
+            text-decoration: underline;
+        }
+
+        .rank-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            background: #dbeafe;
+            color: #1e40af;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .layer-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .layer-a { background: #fecaca; color: #7f1d1d; }
+        .layer-b { background: #fed7aa; color: #7c2d12; }
+        .layer-c { background: #fef08a; color: #713f12; }
+        .layer-d { background: #bbf7d0; color: #065f46; }
+        .layer-e { background: #bfdbfe; color: #1e3a8a; }
+
+        /* ===== 试题分析 Tab ===== */
+        .question-list {
+            display: grid;
+            gap: 12px;
+        }
+
+        .question-item {
+            background: #f9fafb;
+            padding: 16px;
+            border-radius: 8px;
+            border: 1px solid #e5e7eb;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .question-item:hover {
+            background: #f3f4f6;
+            border-color: #2563eb;
+        }
+
+        .question-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 12px;
+        }
+
+        .question-number {
+            font-weight: 600;
+            color: #2563eb;
+            font-size: 16px;
+        }
+
+        .question-score {
+            background: #dbeafe;
+            color: #1e40af;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .question-content {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 12px;
+            line-height: 1.5;
+        }
+
+        .question-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 12px;
+        }
+
+        .stat-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+        }
+
+        .stat-bar-label {
+            color: #666;
+            min-width: 50px;
+        }
+
+        .stat-bar-value {
+            flex: 1;
+            background: #e5e7eb;
+            height: 6px;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .stat-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #2563eb, #1d4ed8);
+            border-radius: 3px;
+        }
+
+        .stat-bar-text {
+            color: #333;
+            font-weight: 600;
+            min-width: 40px;
+            text-align: right;
+        }
+
+        /* ===== 知识点分析 Tab ===== */
+        .knowledge-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .knowledge-stat {
+            background: linear-gradient(135deg, #f5f7fa 0%, #e8ecf1 100%);
+            padding: 16px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .knowledge-stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #2563eb;
+            margin-bottom: 8px;
+        }
+
+        .knowledge-stat-label {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .knowledge-stat-detail {
+            font-size: 11px;
+            color: #999;
+            margin-top: 4px;
+        }
+
+        .stat-up {
+            color: #ef4444;
+            font-weight: 600;
+        }
+
+        .stat-down {
+            color: #10b981;
+            font-weight: 600;
+        }
+
+        .knowledge-charts-section {
+            background: white;
+            padding: 24px;
+            border-radius: 8px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .charts-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .charts-subtitle {
+            font-size: 12px;
+            color: #999;
+            margin-bottom: 16px;
+        }
+
+        .knowledge-charts {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 24px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            background: #fafbfc;
+            padding: 16px;
+            border-radius: 6px;
+        }
+
+        .filter-section {
+            background: white;
+            padding: 24px;
+            border-radius: 8px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .filter-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 16px;
+        }
+
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 16px;
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .filter-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #333;
+            white-space: nowrap;
+        }
+
+        .filter-options {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 6px 12px;
+            border: 1px solid #ddd;
+            background: white;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .filter-btn:hover {
+            border-color: #2563eb;
+            color: #2563eb;
+        }
+
+        .filter-btn.active {
+            background: #2563eb;
+            color: white;
+            border-color: #2563eb;
+        }
+
+        .knowledge-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .knowledge-table thead {
+            background: #f9fafb;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        .knowledge-table th {
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            color: #333;
+            font-size: 13px;
+        }
+
+        .knowledge-table td {
+            padding: 12px;
+            border-bottom: 1px solid #e5e7eb;
+            font-size: 13px;
+        }
+
+        .knowledge-table tbody tr:hover {
+            background: #f9fafb;
+        }
+
+        .knowledge-name {
+            color: #2563eb;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .knowledge-name:hover {
+            text-decoration: underline;
+        }
+
+        .mastery-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .mastery-progress {
+            flex: 1;
+            height: 6px;
+            background: #e5e7eb;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .mastery-progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #2563eb, #1d4ed8);
+            border-radius: 3px;
+        }
+
+        .mastery-text {
+            min-width: 40px;
+            text-align: right;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-pass { background: #d1fae5; color: #065f46; }
+        .status-near { background: #fef3c7; color: #92400e; }
+        .status-fail { background: #fee2e2; color: #7f1d1d; }
+
+        .trend-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .trend-up { background: #d1fae5; color: #065f46; }
+        .trend-down { background: #fee2e2; color: #7f1d1d; }
+        .trend-stable { background: #e0e7ff; color: #3730a3; }
+        .trend-wave { background: #fef3c7; color: #92400e; }
+
+        .tag-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            background: #e0e7ff;
+            color: #3730a3;
+            border-radius: 4px;
+            font-size: 11px;
+            margin-right: 4px;
+            margin-bottom: 4px;
+        }
+
+        .priority-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .priority-high { background: #fee2e2; color: #7f1d1d; }
+        .priority-medium { background: #fef3c7; color: #92400e; }
+        .priority-low { background: #d1fae5; color: #065f46; }
+
+        @media (max-width: 768px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .metrics-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .tabs {
+                overflow-x: auto;
+            }
+
+            .tab {
+                padding: 12px 16px;
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 头部 -->
+    <div class="header">
+        <div class="header-content">
+            <div class="header-left">
+                <h1>2024年高考物理模拟考试 - 第一次</h1>
+                <p>考试时间：2024-01-15 09:00 | 考试科目：物理 | 总分：150分</p>
+            </div>
+            <button class="back-btn" onclick="window.history.back()">← 返回列表</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- 班级选择器 -->
+        <div class="class-selector">
+            <label>选择班级：</label>
+            <select onchange="switchClass(this.value)">
+                <option value="1">高三(1)班</option>
+                <option value="2">高三(2)班</option>
+                <option value="3">高三(3)班</option>
+                <option value="4">高三(4)班</option>
+            </select>
+        </div>
+
+        <!-- Tab 页签 -->
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab(event, 'overview')">📊 整体分析</button>
+            <button class="tab" onclick="switchTab(event, 'scores')">📋 成绩单</button>
+            <button class="tab" onclick="switchTab(event, 'questions')">❓ 试题分析</button>
+            <button class="tab" onclick="switchTab(event, 'knowledge')">🧠 知识点分析</button>
+        </div>
+
+        <!-- ===== 整体分析 Tab ===== -->
+        <div id="overview" class="tab-content active">
+            <!-- 核心指标 -->
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-label">班级平均分</div>
+                    <div style="display: flex; align-items: baseline; gap: 8px;">
+                        <div class="metric-value">45.5</div>
+                        <div style="font-size: 14px; color: #ef4444;">↓ 2.5</div>
+                    </div>
+                    <div class="metric-change" style="color: #666; margin-top: 4px;">年级平均分 48 分</div>
+                </div>
+                <div class="metric-card success">
+                    <div class="metric-label">最高分</div>
+                    <div style="display: flex; align-items: baseline; gap: 8px;">
+                        <div class="metric-value">77</div>
+                        <div style="font-size: 14px; color: #ef4444;">↓ 21</div>
+                    </div>
+                    <div class="metric-change" style="color: #666; margin-top: 4px;">年级最高分 98 分</div>
+                </div>
+                <div class="metric-card warning">
+                    <div class="metric-label">及格率</div>
+                    <div style="display: flex; align-items: baseline; gap: 8px;">
+                        <div class="metric-value">84%</div>
+                        <div style="font-size: 14px; color: #10b981;">↑39%</div>
+                    </div>
+                    <div class="metric-change" style="color: #666; margin-top: 4px;">年级及格率 45%</div>
+                </div>
+                <div class="metric-card danger">
+                    <div class="metric-label">平均总次</div>
+                    <div class="metric-value">145</div>
+                    <div class="metric-change" style="color: #666; margin-top: 4px;">年级参考人数 365人</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">参考人数</div>
+                    <div class="metric-value">53</div>
+                    <div class="metric-change" style="color: #666; margin-top: 4px;">缺考3人</div>
+                </div>
+            </div>
+
+            <!-- 图表区 -->
+            <div class="charts-grid">
+                <div class="chart-container">
+                    <div class="chart-title">成绩分布</div>
+                    <div style="font-size: 12px; color: #999; margin-bottom: 12px;">年级与班级学生成绩分布对比情况</div>
+                    <canvas id="scoreDistribution"></canvas>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">名次分布</div>
+                    <div style="font-size: 12px; color: #999; margin-bottom: 12px;">班级学生年级排名分布情况</div>
+                    <canvas id="rankGradient"></canvas>
+                </div>
+            </div>
+            <div style="background: white; padding: 20px; border-radius: 8px; border: 1px solid #e5e7eb; margin-bottom: 24px;">
+                <div class="chart-title">均分对比</div>
+                <div style="font-size: 12px; color: #999; margin-bottom: 12px;">年级各参考班级以及本班各层的均分</div>
+                <div style="position: relative; height: 300px;">
+                    <canvas id="avgComparison"></canvas>
+                </div>
+            </div>
+
+            <!-- AI教学建议 -->
+            <div class="ai-suggestion">
+                <div class="ai-suggestion-title">💡 AI教学建议</div>
+                <div class="ai-suggestion-content">
+                    <p>根据本次考试数据分析，高三(1)班整体表现良好，平均分87.5分，及格率78%。建议重点关注以下几个方面：</p>
+                    <p style="margin-top: 12px;">1. <strong>基础知识巩固</strong>：虽然及格率较高，但最低分42分说明部分学生基础薄弱，建议加强对L1层次知识点的复习。</p>
+                    <p style="margin-top: 8px;">2. <strong>难题突破</strong>：最高分95分，与满分150分相比还有提升空间，建议加强对综合应用题（L3层次）的训练。</p>
+                    <p style="margin-top: 8px;">3. <strong>分层教学</strong>：A层学生表现突出，建议为其提供更高难度的拓展题；D、E层学生需要加强基础概念理解。</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== 成绩 Tab ===== -->
+        <div id="scores" class="tab-content">
+            <table class="score-table">
+                <thead>
+                    <tr>
+                        <th>学生姓名</th>
+                        <th>学号</th>
+                        <th>得分</th>
+                        <th>班级排名</th>
+                        <th>年级排名</th>
+                        <th>分层标记</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><a href="student-detail.html?id=1" class="student-name">张三</a></td>
+                        <td>2024001</td>
+                        <td><strong>95</strong></td>
+                        <td><span class="rank-badge">1</span></td>
+                        <td><span class="rank-badge">5</span></td>
+                        <td><span class="layer-badge layer-a">A</span></td>
+                    </tr>
+                    <tr>
+                        <td><a href="student-detail.html?id=2" class="student-name">李四</a></td>
+                        <td>2024002</td>
+                        <td><strong>92</strong></td>
+                        <td><span class="rank-badge">2</span></td>
+                        <td><span class="rank-badge">8</span></td>
+                        <td><span class="layer-badge layer-a">A</span></td>
+                    </tr>
+                    <tr>
+                        <td><a href="student-detail.html?id=3" class="student-name">王五</a></td>
+                        <td>2024003</td>
+                        <td><strong>88</strong></td>
+                        <td><span class="rank-badge">3</span></td>
+                        <td><span class="rank-badge">15</span></td>
+                        <td><span class="layer-badge layer-b">B</span></td>
+                    </tr>
+                    <tr>
+                        <td><a href="student-detail.html?id=4" class="student-name">赵六</a></td>
+                        <td>2024004</td>
+                        <td><strong>85</strong></td>
+                        <td><span class="rank-badge">4</span></td>
+                        <td><span class="rank-badge">22</span></td>
+                        <td><span class="layer-badge layer-b">B</span></td>
+                    </tr>
+                    <tr>
+                        <td><a href="student-detail.html?id=5" class="student-name">孙七</a></td>
+                        <td>2024005</td>
+                        <td><strong>78</strong></td>
+                        <td><span class="rank-badge">5</span></td>
+                        <td><span class="rank-badge">35</span></td>
+                        <td><span class="layer-badge layer-c">C</span></td>
+                    </tr>
+                    <tr>
+                        <td><a href="student-detail.html?id=6" class="student-name">周八</a></td>
+                        <td>2024006</td>
+                        <td><strong>72</strong></td>
+                        <td><span class="rank-badge">6</span></td>
+                        <td><span class="rank-badge">48</span></td>
+                        <td><span class="layer-badge layer-c">C</span></td>
+                    </tr>
+                    <tr>
+                        <td><a href="student-detail.html?id=7" class="student-name">吴九</a></td>
+                        <td>2024007</td>
+                        <td><strong>65</strong></td>
+                        <td><span class="rank-badge">7</span></td>
+                        <td><span class="rank-badge">62</span></td>
+                        <td><span class="layer-badge layer-d">D</span></td>
+                    </tr>
+                    <tr>
+                        <td><a href="student-detail.html?id=8" class="student-name">郑十</a></td>
+                        <td>2024008</td>
+                        <td><strong>58</strong></td>
+                        <td><span class="rank-badge">8</span></td>
+                        <td><span class="rank-badge">78</span></td>
+                        <td><span class="layer-badge layer-d">D</span></td>
+                    </tr>
+                    <tr>
+                        <td><a href="student-detail.html?id=9" class="student-name">刘十一</a></td>
+                        <td>2024009</td>
+                        <td><strong>52</strong></td>
+                        <td><span class="rank-badge">9</span></td>
+                        <td><span class="rank-badge">95</span></td>
+                        <td><span class="layer-badge layer-e">E</span></td>
+                    </tr>
+                    <tr>
+                        <td><a href="student-detail.html?id=10" class="student-name">陈十二</a></td>
+                        <td>2024010</td>
+                        <td><strong>42</strong></td>
+                        <td><span class="rank-badge">10</span></td>
+                        <td><span class="rank-badge">120</span></td>
+                        <td><span class="layer-badge layer-e">E</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- ===== 试题分析 Tab ===== -->
+        <div id="questions" class="tab-content">
+            <div class="question-list">
+                <div class="question-item" onclick="goToQuestionDetail(1)">
+                    <div class="question-header">
+                        <span class="question-number">第1题</span>
+                        <span class="question-score">5分</span>
+                    </div>
+                    <div class="question-content">关于物体的运动，以下说法正确的是（）</div>
+                    <div class="question-stats">
+                        <div class="stat-bar">
+                            <span class="stat-bar-label">班级得分率</span>
+                            <div class="stat-bar-value">
+                                <div class="stat-bar-fill" style="width: 92%;"></div>
+                            </div>
+                            <span class="stat-bar-text">92%</span>
+                        </div>
+                        <div class="stat-bar">
+                            <span class="stat-bar-label">年级得分率</span>
+                            <div class="stat-bar-value">
+                                <div class="stat-bar-fill" style="width: 88%;"></div>
+                            </div>
+                            <span class="stat-bar-text">88%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="question-item" onclick="goToQuestionDetail(2)">
+                    <div class="question-header">
+                        <span class="question-number">第2题</span>
+                        <span class="question-score">8分</span>
+                    </div>
+                    <div class="question-content">一个物体从高度h处自由下落，求其到达地面时的速度...</div>
+                    <div class="question-stats">
+                        <div class="stat-bar">
+                            <span class="stat-bar-label">班级得分率</span>
+                            <div class="stat-bar-value">
+                                <div class="stat-bar-fill" style="width: 78%;"></div>
+                            </div>
+                            <span class="stat-bar-text">78%</span>
+                        </div>
+                        <div class="stat-bar">
+                            <span class="stat-bar-label">年级得分率</span>
+                            <div class="stat-bar-value">
+                                <div class="stat-bar-fill" style="width: 72%;"></div>
+                            </div>
+                            <span class="stat-bar-text">72%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="question-item" onclick="goToQuestionDetail(3)">
+                    <div class="question-header">
+                        <span class="question-number">第3题</span>
+                        <span class="question-score">10分</span>
+                    </div>
+                    <div class="question-content">关于圆周运动的向心力，下列说法中正确的是...</div>
+                    <div class="question-stats">
+                        <div class="stat-bar">
+                            <span class="stat-bar-label">班级得分率</span>
+                            <div class="stat-bar-value">
+                                <div class="stat-bar-fill" style="width: 65%;"></div>
+                            </div>
+                            <span class="stat-bar-text">65%</span>
+                        </div>
+                        <div class="stat-bar">
+                            <span class="stat-bar-label">年级得分率</span>
+                            <div class="stat-bar-value">
+                                <div class="stat-bar-fill" style="width: 58%;"></div>
+                            </div>
+                            <span class="stat-bar-text">58%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="question-item" onclick="goToQuestionDetail(4)">
+                    <div class="question-header">
+                        <span class="question-number">第4题</span>
+                        <span class="question-score">12分</span>
+                    </div>
+                    <div class="question-content">一个质量为m的物体在水平面上受到摩擦力的作用...</div>
+                    <div class="question-stats">
+                        <div class="stat-bar">
+                            <span class="stat-bar-label">班级得分率</span>
+                            <div class="stat-bar-value">
+                                <div class="stat-bar-fill" style="width: 52%;"></div>
+                            </div>
+                            <span class="stat-bar-text">52%</span>
+                        </div>
+                        <div class="stat-bar">
+                            <span class="stat-bar-label">年级得分率</span>
+                            <div class="stat-bar-value">
+                                <div class="stat-bar-fill" style="width: 48%;"></div>
+                            </div>
+                            <span class="stat-bar-text">48%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="question-item" onclick="goToQuestionDetail(5)">
+                    <div class="question-header">
+                        <span class="question-number">第5题</span>
+                        <span class="question-score">15分</span>
+                    </div>
+                    <div class="question-content">综合应用题：某物体在斜面上运动，请分析其加速度...</div>
+                    <div class="question-stats">
+                        <div class="stat-bar">
+                            <span class="stat-bar-label">班级得分率</span>
+                            <div class="stat-bar-value">
+                                <div class="stat-bar-fill" style="width: 38%;"></div>
+                            </div>
+                            <span class="stat-bar-text">38%</span>
+                        </div>
+                        <div class="stat-bar">
+                            <span class="stat-bar-label">年级得分率</span>
+                            <div class="stat-bar-value">
+                                <div class="stat-bar-fill" style="width: 32%;"></div>
+                            </div>
+                            <span class="stat-bar-text">32%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== 知识点分析 Tab ===== -->
+        <div id="knowledge" class="tab-content">
+            <!-- 统计概览 -->
+            <div class="knowledge-stats">
+                <div class="knowledge-stat">
+                    <div class="knowledge-stat-value">51</div>
+                    <div class="knowledge-stat-label">覆盖知识点数</div>
+                    <div class="knowledge-stat-detail">L1: 14  L2: 26  L3: 11</div>
+                </div>
+                <div class="knowledge-stat">
+                    <div class="knowledge-stat-value"><span class="stat-up">↑ 12</span> <span class="stat-down">↓ 26</span></div>
+                    <div class="knowledge-stat-label">横向比较</div>
+                    <div class="knowledge-stat-detail">高于年级 / 低于年级</div>
+                </div>
+                <div class="knowledge-stat">
+                    <div class="knowledge-stat-value">12</div>
+                    <div class="knowledge-stat-label">达标统计</div>
+                    <div class="knowledge-stat-detail">未达标: 11个</div>
+                </div>
+                <div class="knowledge-stat">
+                    <div class="knowledge-stat-value"><span class="stat-up">↑ 12</span> <span class="stat-down">↓ 26</span></div>
+                    <div class="knowledge-stat-label">趋势统计</div>
+                    <div class="knowledge-stat-detail">上升 / 下降</div>
+                </div>
+            </div>
+
+            <!-- 模块统计 -->
+            <div class="knowledge-charts-section">
+                <div class="charts-title">模块统计</div>
+                <div class="charts-subtitle">目录层级：一级目录、二级目录</div>
+                <div class="knowledge-charts">
+                    <div class="chart-container">
+                        <canvas id="passChart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="failChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 筛选与分析工具 -->
+            <div class="filter-section">
+                <div class="filter-title">筛选与分析工具</div>
+                <div class="filter-grid">
+                    <div class="filter-group">
+                        <div class="filter-label">知识点层级筛选：</div>
+                        <div class="filter-options">
+                            <button class="filter-btn active">全部</button>
+                            <button class="filter-btn">L1</button>
+                            <button class="filter-btn">L2</button>
+                            <button class="filter-btn">L3</button>
+                            <button class="filter-btn">L4</button>
+                        </div>
+                    </div>
+                    <div class="filter-group">
+                        <div class="filter-label">一级目录：</div>
+                        <div class="filter-options">
+                            <button class="filter-btn active">全部</button>
+                            <button class="filter-btn">力学</button>
+                            <button class="filter-btn">电学</button>
+                            <button class="filter-btn">基础物理</button>
+                        </div>
+                    </div>
+                    <div class="filter-group">
+                        <div class="filter-label">知识点标签筛选：</div>
+                        <div class="filter-options">
+                            <button class="filter-btn active">全部</button>
+                            <button class="filter-btn">基础不上</button>
+                            <button class="filter-btn">差距显著</button>
+                        </div>
+                    </div>
+                    <div class="filter-group">
+                        <div class="filter-label">教学场景筛选：</div>
+                        <div class="filter-options">
+                            <button class="filter-btn active">全部</button>
+                            <button class="filter-btn">必讲</button>
+                            <button class="filter-btn">强化</button>
+                            <button class="filter-btn">略讲</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 知识点列表 -->
+            <table class="knowledge-table">
+                <thead>
+                    <tr>
+                        <th>知识点名称</th>
+                        <th>层次</th>
+                        <th>班级掌握度</th>
+                        <th>横向比较</th>
+                        <th>达标情况</th>
+                        <th>趋势</th>
+                        <th>涉及题数</th>
+                        <th>标签</th>
+                        <th>优先级</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><a href="knowledge-detail.html?id=1" class="knowledge-name">匀加速直线运动</a></td>
+                        <td>L1</td>
+                        <td>
+                            <div class="mastery-bar">
+                                <div class="mastery-progress">
+                                    <div class="mastery-progress-fill" style="width: 92%;"></div>
+                                </div>
+                                <span class="mastery-text">92%</span>
+                            </div>
+                        </td>
+                        <td>+4%</td>
+                        <td><span class="status-badge status-pass">达标</span></td>
+                        <td><span class="trend-badge trend-up">↑ 上升</span></td>
+                        <td>3</td>
+                        <td><span class="tag-badge">基础掌握</span></td>
+                        <td><span class="priority-badge priority-low">略讲</span></td>
+                    </tr>
+                    <tr>
+                        <td><a href="knowledge-detail.html?id=2" class="knowledge-name">圆周运动</a></td>
+                        <td>L2</td>
+                        <td>
+                            <div class="mastery-bar">
+                                <div class="mastery-progress">
+                                    <div class="mastery-progress-fill" style="width: 78%;"></div>
+                                </div>
+                                <span class="mastery-text">78%</span>
+                            </div>
+                        </td>
+                        <td>+2%</td>
+                        <td><span class="status-badge status-pass">达标</span></td>
+                        <td><span class="trend-badge trend-stable">→ 稳定</span></td>
+                        <td>2</td>
+                        <td><span class="tag-badge">重点掌握</span></td>
+                        <td><span class="priority-badge priority-medium">强化</span></td>
+                    </tr>
+                    <tr>
+                        <td><a href="knowledge-detail.html?id=3" class="knowledge-name">万有引力</a></td>
+                        <td>L2</td>
+                        <td>
+                            <div class="mastery-bar">
+                                <div class="mastery-progress">
+                                    <div class="mastery-progress-fill" style="width: 65%;"></div>
+                                </div>
+                                <span class="mastery-text">65%</span>
+                            </div>
+                        </td>
+                        <td>-1%</td>
+                        <td><span class="status-badge status-near">接近达标</span></td>
+                        <td><span class="trend-badge trend-wave">⟿ 波动</span></td>
+                        <td>2</td>
+                        <td><span class="tag-badge">差距显著</span></td>
+                        <td><span class="priority-badge priority-medium">强化</span></td>
+                    </tr>
+                    <tr>
+                        <td><a href="knowledge-detail.html?id=4" class="knowledge-name">功和能</a></td>
+                        <td>L3</td>
+                        <td>
+                            <div class="mastery-bar">
+                                <div class="mastery-progress">
+                                    <div class="mastery-progress-fill" style="width: 52%;"></div>
+                                </div>
+                                <span class="mastery-text">52%</span>
+                            </div>
+                        </td>
+                        <td>-3%</td>
+                        <td><span class="status-badge status-fail">未达标</span></td>
+                        <td><span class="trend-badge trend-down">↓ 下降</span></td>
+                        <td>3</td>
+                        <td><span class="tag-badge">基础不牢</span></td>
+                        <td><span class="priority-badge priority-high">必讲</span></td>
+                    </tr>
+                    <tr>
+                        <td><a href="knowledge-detail.html?id=5" class="knowledge-name">动量定理</a></td>
+                        <td>L3</td>
+                        <td>
+                            <div class="mastery-bar">
+                                <div class="mastery-progress">
+                                    <div class="mastery-progress-fill" style="width: 38%;"></div>
+                                </div>
+                                <span class="mastery-text">38%</span>
+                            </div>
+                        </td>
+                        <td>-5%</td>
+                        <td><span class="status-badge status-fail">未达标</span></td>
+                        <td><span class="trend-badge trend-down">↓ 下降</span></td>
+                        <td>2</td>
+                        <td><span class="tag-badge">基础不牢</span></td>
+                        <td><span class="priority-badge priority-high">必讲</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // Tab 切换
+        function switchTab(event, tabName) {
+            event.preventDefault();
+            
+            // 隐藏所有 tab 内容
+            const contents = document.querySelectorAll('.tab-content');
+            contents.forEach(content => content.classList.remove('active'));
+            
+            // 移除所有 tab 的 active 类
+            const tabs = document.querySelectorAll('.tab');
+            tabs.forEach(tab => tab.classList.remove('active'));
+            
+            // 显示选中的 tab 内容
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+            
+            // 初始化图表（仅在整体分析tab）
+            if (tabName === 'overview') {
+                setTimeout(() => {
+                    initCharts();
+                }, 100);
+            }
+        }
+
+        // 班级切换
+        function switchClass(classId) {
+            console.log('切换班级:', classId);
+            // 这里可以重新加载该班级的数据
+        }
+
+        // 初始化图表
+        function initCharts() {
+            // 成绩分布图 - 班级与年级对比（双线图）
+            const ctx1 = document.getElementById('scoreDistribution');
+            if (ctx1 && !ctx1.chart) {
+                ctx1.chart = new Chart(ctx1, {
+                    type: 'line',
+                    data: {
+                        labels: ['0-10', '10-20', '20-30', '30-40', '40-50', '50-60', '60-70', '70-80', '80-90', '90-100'],
+                        datasets: [
+                            {
+                                label: '班级比例',
+                                data: [0, 1, 2, 3, 5, 8, 12, 15, 12, 5],
+                                borderColor: '#06b6d4',
+                                backgroundColor: 'rgba(6, 182, 212, 0.1)',
+                                tension: 0.4,
+                                fill: true,
+                                pointRadius: 3
+                            },
+                            {
+                                label: '年级比例',
+                                data: [1, 3, 5, 8, 12, 15, 18, 20, 12, 6],
+                                borderColor: '#f97316',
+                                backgroundColor: 'rgba(249, 115, 22, 0.1)',
+                                tension: 0.4,
+                                fill: true,
+                                pointRadius: 3
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'top' }
+                        },
+                        scales: {
+                            y: { beginAtZero: true, max: 25 }
+                        }
+                    }
+                });
+            }
+
+            // 名次分布 - 班级学生年级排名分布（横向柱状图）
+            const ctx2 = document.getElementById('rankGradient');
+            if (ctx2 && !ctx2.chart) {
+                ctx2.chart = new Chart(ctx2, {
+                    type: 'bar',
+                    data: {
+                        labels: Array.from({length: 50}, (_, i) => i * 10),
+                        datasets: [{
+                            label: '年级排名',
+                            data: [8, 7, 6, 5, 4, 3, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+                            backgroundColor: '#3b82f6',
+                            borderColor: '#2563eb',
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false }
+                        },
+                        scales: {
+                            x: { beginAtZero: true, max: 10 }
+                        }
+                    }
+                });
+            }
+
+            // 均分对比 - 班级与年级各班级的均分对比（纵向柱状图 + 参考线）
+            const ctx3 = document.getElementById('avgComparison');
+            if (ctx3 && !ctx3.chart) {
+                ctx3.chart = new Chart(ctx3, {
+                    type: 'bar',
+                    data: {
+                        labels: ['高一1班', '高二2班', '高三3班', '高三4班', '高三5班', '高三6班', '太班', 'A层', 'B层', 'C层', 'D层', 'E层'],
+                        datasets: [{
+                            label: '平均分',
+                            data: [60, 53, 47, 42, 30, 44, 45, 60, 52, 46, 42, 30],
+                            backgroundColor: '#3b82f6',
+                            borderColor: '#2563eb',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            annotation: {
+                                annotations: {
+                                    line1: {
+                                        type: 'line',
+                                        yMin: 45,
+                                        yMax: 45,
+                                        borderColor: '#ef4444',
+                                        borderWidth: 2
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: { beginAtZero: true, max: 70 }
+                        }
+                    }
+                });
+            }
+
+            // 移除第4个图表 - 分层成绩对比（已移除）
+
+            // 知识点分析 - 达标分析图
+            const passCtx = document.getElementById('passChart');
+            if (passCtx && !passCtx.chart) {
+                passCtx.chart = new Chart(passCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['力学', '电学', '光学', '电磁学', '波学'],
+                        datasets: [
+                            {
+                                label: 'L1基础',
+                                data: [18, 9, 10, 9, 10],
+                                backgroundColor: '#3b82f6'
+                            },
+                            {
+                                label: '二级目录',
+                                data: [12, 13, 1, 2, 8],
+                                backgroundColor: '#f97316'
+                            },
+                            {
+                                label: '未达标',
+                                data: [0, 4, 0, 0, 2],
+                                backgroundColor: '#fbbf24'
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        indexAxis: 'x',
+                        plugins: {
+                            title: { display: true, text: '达标分析' },
+                            legend: { position: 'top' }
+                        },
+                        scales: {
+                            x: { stacked: false },
+                            y: { beginAtZero: true, max: 20 }
+                        }
+                    }
+                });
+            }
+
+            // 知识点分析 - 失分分析图
+            const failCtx = document.getElementById('failChart');
+            if (failCtx && !failCtx.chart) {
+                failCtx.chart = new Chart(failCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['力学', '电学', '光学', '电磁学', '波学'],
+                        datasets: [
+                            {
+                                label: '班级失分',
+                                data: [15, 4, 3, 6, 13],
+                                backgroundColor: '#3b82f6'
+                            },
+                            {
+                                label: '年级失分',
+                                data: [3, 15, 0, 2, 3],
+                                backgroundColor: '#f97316'
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        indexAxis: 'x',
+                        plugins: {
+                            title: { display: true, text: '失分分析' },
+                            legend: { position: 'top' }
+                        },
+                        scales: {
+                            x: { stacked: false },
+                            y: { beginAtZero: true, max: 20 }
+                        }
+                    }
+                });
+            }
+        }
+
+        // 导航函数
+        function goToQuestionDetail(questionId) {
+            window.open(`question-detail.html?id=${questionId}`, '_blank');
+        }
+
+        // 页面加载时初始化图表
+        window.addEventListener('load', () => {
+            initCharts();
+        });
+    </script>
+</body>
+</html>

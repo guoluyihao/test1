@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>知识点掌握度算法调试工具</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Vue.js -->
+    <script src="https://cdn.jsdelivr.net/npm/vue@3.3.4/dist/vue.global.prod.js"></script>
+    <style>
+        body { padding: 20px; background-color: #f8f9fa; }
+        .card { margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .table-responsive { overflow-x: auto; }
+        .result-cell { font-weight: bold; }
+        .config-row { display: flex; align-items: center; gap: 10px; margin-bottom: 5px; }
+        .delete-btn { color: #dc3545; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div id="app" class="container-fluid">
+        <h2 class="mb-4 text-center">知识点掌握度算法调试工具</h2>
+
+        <div class="row">
+            <!-- 左侧：配置区域 -->
+            <div class="col-md-4">
+                <!-- 1. 硬度-指数配置 -->
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0">1. 难度-掌握层次-硬度-敏感度配置</h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted small">
+                            配置基准数据及对应的敏感度指数(p)。<br>
+                            支持添加自定义的难度/层次/基准掌握组合。
+                        </p>
+                        <!-- 表头说明 -->
+                        <div class="row g-1 mb-2 fw-bold small text-center">
+                            <div class="col-2">难度</div>
+                            <div class="col-2">层次</div>
+                            <div class="col-2">硬度</div>
+                            <div class="col-3">基准掌握</div>
+                            <div class="col-3">敏感度(p)</div>
+                        </div>
+                        <div v-for="(item, index) in baseData" :key="index" class="config-row border-bottom pb-2 mb-2">
+                            <div class="row g-1">
+                                <div class="col-2">
+                                    <input type="text" class="form-control form-control-sm" placeholder="难度" v-model="item.difficulty" title="难度">
+                                </div>
+                                <div class="col-2">
+                                    <input type="text" class="form-control form-control-sm" placeholder="层次" v-model="item.level" title="掌握层次">
+                                </div>
+                                <div class="col-2">
+                                    <input type="number" step="0.1" min="0" max="1" class="form-control form-control-sm" placeholder="硬度" v-model.number="item.hardness" title="硬度">
+                                </div>
+                                <div class="col-3">
+                                    <input type="number" step="0.01" min="0" max="1" class="form-control form-control-sm" placeholder="基准掌握" v-model.number="item.baseMastery" title="基准掌握度">
+                                </div>
+                                <div class="col-3">
+                                    <input type="number" step="0.1" class="form-control form-control-sm" placeholder="指数" v-model.number="item.exponent" title="敏感度指数">
+                                </div>
+                            </div>
+                            <span class="delete-btn ms-2" @click="removeRow(index)">✕</span>
+                        </div>
+                        <button class="btn btn-sm btn-outline-primary mt-2 w-100" @click="addRow">+ 添加基准数据行</button>
+                        
+                        <hr>
+                        <h6>全局兜底参数 (用于新行默认值)</h6>
+                        <div class="input-group input-group-sm mb-2">
+                            <span class="input-group-text">MIN_EXPONENT</span>
+                            <input type="number" step="0.1" class="form-control" v-model.number="minExponent">
+                        </div>
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text">MAX_EXPONENT</span>
+                            <input type="number" step="0.1" class="form-control" v-model.number="maxExponent">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. 学生目标值输入 -->
+                <div class="card">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0">2. 学生目标值输入</h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted small">输入多个目标值，用逗号分隔</p>
+                        <textarea class="form-control" rows="3" v-model="studentTargetsStr"></textarea>
+                        <div class="mt-2 text-muted small">
+                            当前识别: {{ parsedTargets.join(', ') }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧：结果展示区域 -->
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">3. 计算结果实时预览</h5>
+                        <div>
+                            <button class="btn btn-sm btn-info me-2" @click="recalculateAll">🔄 重新计算</button>
+                            <button class="btn btn-sm btn-light" @click="resetDefaults">重置默认数据</button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-hover align-middle text-center">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>难度</th>
+                                        <th>掌握层次</th>
+                                        <th style="width: 100px;">硬度 (H)</th>
+                                        <th style="width: 100px;">敏感度 (p)</th>
+                                        <th>基准目标</th>
+                                        <th>基准掌握</th>
+                                        <!-- 动态生成学生目标列 -->
+                                        <th v-for="t in parsedTargets" :key="t" class="bg-info bg-opacity-10">
+                                            目标 {{ t }}
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr v-for="(row, idx) in calculatedData" :key="idx">
+                                        <td>{{ row.difficulty }}</td>
+                                        <td>{{ row.level }}</td>
+                                        <!-- 支持手动修改硬度 -->
+                                        <td>
+                                            <input type="number" class="form-control form-control-sm text-center" 
+                                                   step="0.1" min="0" max="1" 
+                                                   v-model.number="row.hardness" 
+                                                   @change="onHardnessChange(row)">
+                                        </td>
+                                        <!-- 支持手动修改指数 -->
+                                        <td>
+                                            <input type="number" class="form-control form-control-sm text-center" 
+                                                   step="0.1" 
+                                                   v-model.number="row.exponent">
+                                        </td>
+                                        <td>{{ row.baseTarget }}</td>
+                                        <td>{{ row.baseMastery }}</td>
+                                        <td v-for="(res, rIdx) in row.results" :key="rIdx" class="result-cell text-primary">
+                                            {{ res }}
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 算法说明摘要 -->
+                <div class="alert alert-info mt-3">
+                    <strong>算法摘要：</strong>
+                    <ul class="mb-0 small">
+                        <li><strong>向下衰减 (Target &lt; Base):</strong> M = M₀ × (T / T₀)ᵖ</li>
+                        <li><strong>向上增长 (Target &gt; Base):</strong> M = 1 - (1 - M₀) × ((1 - T) / (1 - T₀))ᵖ</li>
+                        <li><strong>指数 p 获取逻辑:</strong> 优先匹配配置表中的硬度值；若未命中，则根据 MIN/MAX 参数进行线性插值。</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const { createApp, ref, computed, reactive } = Vue;
+
+        createApp({
+            setup() {
+                // --- 1. 默认数据定义 ---
+                const defaultBaseData = [
+                    { difficulty: "1低", level: "L1", hardness: 0.0, baseTarget: 0.9, baseMastery: 0.98 },
+                    { difficulty: "1低", level: "L2", hardness: 0.3, baseTarget: 0.9, baseMastery: 0.95 },
+                    { difficulty: "1低", level: "L3", hardness: 0.5, baseTarget: 0.9, baseMastery: 0.92 },
+                    { difficulty: "2中", level: "L1", hardness: 0.3, baseTarget: 0.9, baseMastery: 0.95 },
+                    { difficulty: "2中", level: "L2", hardness: 0.6, baseTarget: 0.9, baseMastery: 0.92 },
+                    { difficulty: "2中", level: "L3", hardness: 0.8, baseTarget: 0.9, baseMastery: 0.90 },
+                    { difficulty: "3高", level: "L1", hardness: 0.5, baseTarget: 0.9, baseMastery: 0.92 },
+                    { difficulty: "3高", level: "L2", hardness: 0.8, baseTarget: 0.9, baseMastery: 0.90 },
+                    { difficulty: "3高", level: "L3", hardness: 1.0, baseTarget: 0.9, baseMastery: 0.87 },
+                ];
+
+                const defaultConfig = [
+                    { hardness: 0.0, exponent: 0.4 },
+                    { hardness: 0.3, exponent: 0.8 },
+                    { hardness: 0.5, exponent: 1.5 },
+                    { hardness: 0.6, exponent: 2.0 },
+                    { hardness: 0.8, exponent: 3.0 },
+                    { hardness: 1.0, exponent: 4.0 }
+                ];
+
+                // --- 2. 响应式状态 ---
+                const baseData = ref([...defaultBaseData]);
+                // 将配置表改为 Map 形式存储，Key 为硬度值，Value 为指数
+                // 注意：这里为了支持表格行内直接修改，我们需要一个更灵活的结构
+                // 方案：
+                // 1. baseData 中的每一行直接存储其使用的 exponent
+                // 2. 当硬度修改时，尝试查找默认配置；如果找不到，保持当前值或使用兜底
+                
+                const hardnessConfig = ref(JSON.parse(JSON.stringify(defaultConfig)));
+                const minExponent = ref(0.4);
+                const maxExponent = ref(4.0);
+                const studentTargetsStr = ref("0.92, 0.9, 0.8, 0.6, 0.4");
+
+                // 初始化时，为 baseData 每一行附加一个响应式的 exponent 属性
+                // 这样用户可以在表格中直接修改该行的 exponent，而不影响全局配置
+                baseData.value.forEach(row => {
+                    const found = hardnessConfig.value.find(c => c.hardness === row.hardness);
+                    if (found) {
+                        row.exponent = found.exponent;
+                    } else {
+                        row.exponent = minExponent.value + (maxExponent.value - minExponent.value) * row.hardness;
+                    }
+                });
+
+                // --- 3. 计算属性 ---
+                
+                // 解析学生目标值输入
+                const parsedTargets = computed(() => {
+                    return studentTargetsStr.value.split(/[,，\s]+/)
+                        .map(s => parseFloat(s))
+                        .filter(n => !isNaN(n));
+                });
+
+                // 核心计算逻辑
+                const calculatedData = computed(() => {
+                    return baseData.value.map(row => {
+                        // 直接使用行内的 exponent
+                        const p = row.exponent;
+
+                        // 2. 计算每个目标的掌握度
+                        const results = parsedTargets.value.map(targetStu => {
+                            const T = targetStu;
+                            const T0 = row.baseTarget;
+                            const M0 = row.baseMastery;
+
+                            let M;
+                            if (T === T0) {
+                                M = M0;
+                            } else if (T > T0) {
+                                // 向上增长
+                                const ratio = (1.0 - T) / (1.0 - T0);
+                                if (1.0 - T0 === 0) M = 1.0;
+                                else M = 1.0 - (1.0 - M0) * Math.pow(ratio, p);
+                                M = Math.min(1.0, M);
+                            } else {
+                                // 向下衰减
+                                const ratio = T / T0;
+                                if (T0 === 0) M = 0.0;
+                                else M = M0 * Math.pow(ratio, p);
+                                M = Math.max(0.0, M);
+                            }
+                            return M.toFixed(4); // 保留4位小数
+                        });
+
+                        return {
+                            ...row,
+                            // appliedExponent: p, // 不再需要单独显示 applied，直接显示可编辑的 exponent
+                            results: results
+                        };
+                    });
+                });
+                
+                // 监听硬度变化，自动更新指数（可选功能，方便用户）
+                const onHardnessChange = (row) => {
+                     // 尝试从全局配置中匹配
+                    const found = hardnessConfig.value.find(c => c.hardness === row.hardness);
+                    if (found) {
+                        row.exponent = found.exponent;
+                    } else {
+                        // 线性插值兜底
+                        // row.exponent = parseFloat((minExponent.value + (maxExponent.value - minExponent.value) * row.hardness).toFixed(2));
+                        // 保持当前值或不做处理，让用户自己填
+                    }
+                };
+                
+                // 强制重新计算所有行的指数（基于当前配置）
+                const recalculateAll = () => {
+                    baseData.value.forEach(row => {
+                        const found = hardnessConfig.value.find(c => c.hardness === row.hardness);
+                        if (found) {
+                            row.exponent = found.exponent;
+                        } else {
+                            row.exponent = parseFloat((minExponent.value + (maxExponent.value - minExponent.value) * row.hardness).toFixed(2));
+                        }
+                    });
+                };
+
+                const addRow = () => {
+                    const newRow = {
+                        difficulty: "自定义",
+                        level: "L1",
+                        hardness: 0.5,
+                        baseTarget: 0.9,
+                        baseMastery: 0.95,
+                        exponent: 1.5
+                    };
+                    // 自动计算默认指数
+                    newRow.exponent = parseFloat((minExponent.value + (maxExponent.value - minExponent.value) * newRow.hardness).toFixed(2));
+                    baseData.value.push(newRow);
+                };
+
+                const removeRow = (index) => {
+                    baseData.value.splice(index, 1);
+                };
+
+                const resetDefaults = () => {
+                    // 重置 baseData
+                    const newData = JSON.parse(JSON.stringify(defaultBaseData));
+                    newData.forEach(row => {
+                         const found = defaultConfig.find(c => c.hardness === row.hardness);
+                        if (found) {
+                            row.exponent = found.exponent;
+                        } else {
+                            row.exponent = 0.4 + (4.0 - 0.4) * row.hardness;
+                        }
+                    });
+                    baseData.value = newData;
+                    
+                    studentTargetsStr.value = "0.92, 0.9, 0.8, 0.6, 0.4";
+                };
+
+                return {
+                    hardnessConfig,
+                    minExponent,
+                    maxExponent,
+                    studentTargetsStr,
+                    parsedTargets,
+                    calculatedData,
+                    addRow,
+                    removeRow,
+                    resetDefaults,
+                    onHardnessChange,
+                    recalculateAll,
+                    baseData // 暴露给模板使用
+                };
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>

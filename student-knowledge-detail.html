@@ -1,0 +1,1387 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>知识点详情分析 - 教师分析系统</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            color: white;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-left h1 {
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+
+        .back-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 10px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .back-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            gap: 20px;
+        }
+
+        /* 左侧树状结构 */
+        .sidebar {
+            background: white;
+            border-radius: 8px;
+            padding: 16px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            height: fit-content;
+            position: sticky;
+            top: 20px;
+        }
+
+        .sidebar-title {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 12px;
+            font-size: 14px;
+        }
+
+        .filter-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        .filter-tab {
+            padding: 8px 12px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            color: #666;
+            border-bottom: 2px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .filter-tab.active {
+            color: #2563eb;
+            border-bottom-color: #2563eb;
+        }
+
+        .filter-content {
+            display: none;
+        }
+
+        .filter-content.active {
+            display: block;
+        }
+
+        .filter-group {
+            margin-bottom: 12px;
+        }
+
+        .filter-item {
+            padding: 8px 12px;
+            margin-bottom: 4px;
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            color: #333;
+            transition: all 0.3s;
+        }
+
+        .filter-item:hover {
+            background: #e8ecf1;
+            border-color: #2563eb;
+        }
+
+        .filter-item.active {
+            background: #dbeafe;
+            border-color: #2563eb;
+            color: #1e40af;
+        }
+
+        .tree-item {
+            padding: 8px 12px;
+            margin-bottom: 4px;
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            color: #333;
+            transition: all 0.3s;
+            margin-left: 0;
+        }
+
+        .tree-item.level-2 {
+            margin-left: 12px;
+            font-weight: 500;
+        }
+
+        .tree-item.level-3 {
+            margin-left: 24px;
+            font-size: 11px;
+        }
+
+        .tree-item:hover {
+            background: #e8ecf1;
+            border-color: #2563eb;
+        }
+
+        .tree-item.active {
+            background: #dbeafe;
+            border-color: #2563eb;
+            color: #1e40af;
+        }
+
+        /* 主体内容 */
+        .main-content {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .content-header {
+            padding: 24px;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        .content-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #1a1a1a;
+            margin-bottom: 12px;
+        }
+
+        .knowledge-meta {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 16px;
+        }
+
+        .meta-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .meta-label {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 4px;
+        }
+
+        .meta-value {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 0;
+            background: white;
+            border-bottom: 2px solid #e5e7eb;
+            padding: 0 24px;
+        }
+
+        .tab {
+            padding: 16px 24px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            color: #666;
+            border: none;
+            background: none;
+            transition: all 0.3s;
+            border-bottom: 3px solid transparent;
+            position: relative;
+            bottom: -2px;
+        }
+
+        .tab:hover {
+            color: #2563eb;
+        }
+
+        .tab.active {
+            color: #2563eb;
+            border-bottom-color: #2563eb;
+        }
+
+        .tab-content {
+            display: none;
+            padding: 24px;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .tab-wrapper {
+            display: flex;
+            gap: 24px;
+            flex-direction: row-reverse;
+        }
+
+        .tab-main {
+            flex: 1;
+        }
+
+        .tab-nav {
+            width: 180px;
+            background: #f9fafb;
+            padding: 16px;
+            border-radius: 8px;
+            height: fit-content;
+            position: sticky;
+            top: 20px;
+        }
+
+        .tab-nav-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: #666;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+        }
+
+        .tab-nav-item {
+            padding: 8px 12px;
+            margin-bottom: 8px;
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            color: #333;
+            transition: all 0.3s;
+        }
+
+        .tab-nav-item:hover {
+            background: #e8ecf1;
+            border-color: #2563eb;
+        }
+
+        .tab-nav-item.active {
+            background: #2563eb;
+            border-color: #2563eb;
+            color: white;
+        }
+
+        .section {
+            margin-bottom: 32px;
+            scroll-margin-top: 100px;
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1a1a1a;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #e8ecf1 100%);
+            padding: 16px;
+            border-radius: 8px;
+            border-left: 4px solid #2563eb;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #1a1a1a;
+        }
+
+        .stat-sub {
+            font-size: 12px;
+            color: #666;
+            margin-top: 4px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-bottom: 24px;
+            background: white;
+            padding: 16px;
+            border-radius: 8px;
+            border: 1px solid #e5e7eb;
+        }
+
+        .chart-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 12px;
+        }
+
+        .chart-description {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 12px;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 12px;
+        }
+
+        .data-table th {
+            background: #f9fafb;
+            padding: 12px;
+            text-align: left;
+            font-size: 12px;
+            font-weight: 600;
+            color: #666;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .data-table td {
+            padding: 12px;
+            border-bottom: 1px solid #e5e7eb;
+            font-size: 12px;
+        }
+
+        .data-table tbody tr:hover {
+            background: #f9fafb;
+        }
+
+        .student-list {
+            background: #f9fafb;
+            padding: 16px;
+            border-radius: 8px;
+            margin-top: 16px;
+        }
+
+        .student-item {
+            padding: 12px;
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            margin-bottom: 8px;
+        }
+
+        .student-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .student-name {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .student-meta {
+            display: flex;
+            gap: 16px;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .question-item {
+            background: #f9fafb;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            border: 1px solid #e5e7eb;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .question-item:hover {
+            border-color: #2563eb;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.1);
+        }
+
+        .question-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .question-title {
+            font-weight: 600;
+            color: #2563eb;
+        }
+
+        .question-score {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .question-content {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .question-stats {
+            display: flex;
+            gap: 16px;
+            font-size: 12px;
+        }
+
+        .stat-bar {
+            display: flex;
+            gap: 4px;
+        }
+
+        .stat-bar-label {
+            color: #666;
+        }
+
+        .stat-bar-value {
+            font-weight: 600;
+            color: #2563eb;
+        }
+
+        .error-item {
+            background: #f9fafb;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            border: 1px solid #e5e7eb;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .error-item:hover {
+            border-color: #2563eb;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.1);
+        }
+
+        .error-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .error-title {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .error-rate {
+            font-size: 12px;
+            color: #ef4444;
+            font-weight: 600;
+        }
+
+        .error-details {
+            display: none;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        .error-details.show {
+            display: block;
+        }
+
+        .error-detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            font-size: 12px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .error-detail-row:last-child {
+            border-bottom: none;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            background: #dbeafe;
+            color: #1e40af;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-right: 4px;
+        }
+
+        .filter-bar {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+
+        .filter-input {
+            padding: 8px 12px;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            font-size: 12px;
+            background: white;
+        }
+
+        @media (max-width: 1024px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                position: static;
+            }
+
+            .tab-wrapper {
+                flex-direction: column;
+            }
+
+            .tab-nav {
+                position: static;
+                width: 100%;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .tabs {
+                overflow-x: auto;
+            }
+
+            .tab {
+                padding: 12px 16px;
+                font-size: 12px;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .knowledge-meta {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 头部 -->
+    <div class="header">
+        <div class="header-content">
+            <div class="header-left">
+                <h1>知识点详情分析</h1>
+                <p>2024年高考物理模拟考试 - 第一次 | 高三(1)班</p>
+            </div>
+            <button class="back-btn" onclick="window.history.back()">← 返回</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- 左侧树状结构 -->
+        <div class="sidebar">
+            <div class="sidebar-title">🎯 知识点导航</div>
+            
+            <div class="filter-tabs">
+                <button class="filter-tab active" onclick="switchFilterMode(event, 'priority')">按优先级</button>
+                <button class="filter-tab" onclick="switchFilterMode(event, 'category')">按目录</button>
+            </div>
+
+            <!-- 按优先级筛选 -->
+            <div id="priority-filter" class="filter-content active">
+                <div class="filter-group">
+                    <div class="tree-item level-1" onclick="toggleTreeItem(event)">📚 必讲</div>
+                    <div class="tree-item level-2 active" onclick="selectKnowledge(event)">匀加速直线运动</div>
+                    <div class="tree-item level-2" onclick="selectKnowledge(event)">牛顿运动定律</div>
+                    <div class="tree-item level-2" onclick="selectKnowledge(event)">功和能</div>
+                </div>
+
+                <div class="filter-group">
+                    <div class="tree-item level-1" onclick="toggleTreeItem(event)">📚 强化</div>
+                    <div class="tree-item level-2" onclick="selectKnowledge(event)">动量定理</div>
+                    <div class="tree-item level-2" onclick="selectKnowledge(event)">圆周运动</div>
+                </div>
+
+                <div class="filter-group">
+                    <div class="tree-item level-1" onclick="toggleTreeItem(event)">📚 略讲</div>
+                    <div class="tree-item level-2" onclick="selectKnowledge(event)">万有引力定律</div>
+                    <div class="tree-item level-2" onclick="selectKnowledge(event)">天体运动</div>
+                </div>
+            </div>
+
+            <!-- 按目录筛选 -->
+            <div id="category-filter" class="filter-content">
+                <div class="filter-group">
+                    <div class="tree-item level-1" onclick="toggleTreeItem(event)">📚 力学</div>
+                    <div class="tree-item level-2" onclick="selectKnowledge(event)">运动学</div>
+                    <div class="tree-item level-2" onclick="selectKnowledge(event)">动力学</div>
+                    <div class="tree-item level-2" onclick="selectKnowledge(event)">万有引力</div>
+                </div>
+
+                <div class="filter-group">
+                    <div class="tree-item level-1" onclick="toggleTreeItem(event)">📚 电学</div>
+                    <div class="tree-item level-2" onclick="selectKnowledge(event)">电场</div>
+                    <div class="tree-item level-2" onclick="selectKnowledge(event)">电路</div>
+                </div>
+
+                <div class="filter-group">
+                    <div class="tree-item level-1" onclick="toggleTreeItem(event)">📚 波动光学</div>
+                    <div class="tree-item level-2" onclick="selectKnowledge(event)">波的性质</div>
+                    <div class="tree-item level-2" onclick="selectKnowledge(event)">光的性质</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 主体内容 -->
+        <div class="main-content">
+            <!-- 内容头部 -->
+            <div class="content-header">
+                <div class="content-title">匹加速直线运动</div>
+            </div>
+
+            <!-- Tab 页签 -->
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab(event, 'current')">📊 本次考核掌握情况</button>
+                <button class="tab" onclick="switchTab(event, 'comprehensive')">📈 综合掌握情况</button>
+                <button class="tab" onclick="switchTab(event, 'errors')">❌ 学生错题</button>
+            </div>
+
+            <!-- ===== 本次考核控握情况 Tab ===== -->
+            <div id="current" class="tab-content active">
+                <div class="tab-wrapper">
+                    <!-- 主体内容 -->
+                    <div class="tab-main">
+                        <!-- 考核概述 -->
+                        <div class="section" id="current-overview">
+                            <div class="section-title">📋 考核概述</div>
+                            <div class="stats-grid">
+                                <div class="stat-card">
+                                    <div class="stat-label">难度等级</div>
+                                    <div class="stat-value"><span class="badge">L1 基础</span></div>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="stat-label">高考频次</div>
+                                    <div class="stat-value">高</div>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="stat-label">高考最高层次</div>
+                                    <div class="stat-value"><span class="badge">L3</span></div>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="stat-label">本次考核层次</div>
+                                    <div class="stat-value"><span class="badge">L1</span> <span class="badge">L2</span></div>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="stat-label">本次达标层次</div>
+                                    <div class="stat-value"><span class="badge">L1</span></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 掌握度分析 -->
+                        <div class="section" id="current-mastery">
+                            <div class="section-title">📊 掌握度分析</div>
+                            <div class="chart-container">
+                                <div class="chart-title">各层次掌握度对比</div>
+                                <canvas id="currentMasteryChart"></canvas>
+                            </div>
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>考核层次</th>
+                                        <th>掌握要求</th>
+                                        <th>学生掌握度</th>
+                                        <th>班级掌握度</th>
+                                        <th>目标值</th>
+                                        <th>涉及题数</th>
+                                        <th>可信度</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><span class="badge">L1 基础</span></td>
+                                        <td>理解基本概念和规律</td>
+                                        <td>92%</td>
+                                        <td>88%</td>
+                                        <td>80%</td>
+                                        <td>3</td>
+                                        <td>0.85</td>
+                                    </tr>
+                                    <tr>
+                                        <td><span class="badge">L2 理解</span></td>
+                                        <td>掌握应用方法</td>
+                                        <td>78%</td>
+                                        <td>72%</td>
+                                        <td>80%</td>
+                                        <td>2</td>
+                                        <td>0.78</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- 达标分析 -->
+                        <div class="section" id="current-pass">
+                            <div class="section-title">✓ 达标分析</div>
+                            <div class="chart-container">
+                                <div class="chart-title">本班级各层次达标人数统计</div>
+                                <canvas id="currentPassChart"></canvas>
+                            </div>
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>考核层次</th>
+                                        <th>目标值</th>
+                                        <th>达标人数/占比</th>
+                                        <th>接近达标人数/占比</th>
+                                        <th>未达标人数/占比</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><span class="badge">L1 基础</span></td>
+                                        <td>80%</td>
+                                        <td>9人 / 90%</td>
+                                        <td>1人 / 10%</td>
+                                        <td>0人 / 0%</td>
+                                    </tr>
+                                    <tr>
+                                        <td><span class="badge">L2 理解</span></td>
+                                        <td>80%</td>
+                                        <td>7人 / 70%</td>
+                                        <td>2人 / 20%</td>
+                                        <td>1人 / 10%</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+
+                            <!-- 学生达标清单 -->
+                            <div class="student-list">
+                                <div class="section-title" style="margin-bottom: 12px;">学生达标清单</div>
+                                <div class="student-item">
+                                    <div class="student-header">
+                                        <span class="student-name">张三</span>
+                                        <span class="badge">达标</span>
+                                    </div>
+                                    <div class="student-meta">
+                                        <span>L1: 92% (目标80%) ✓</span>
+                                        <span>L2: 78% (目标80%) ✗</span>
+                                    </div>
+                                </div>
+                                <div class="student-item">
+                                    <div class="student-header">
+                                        <span class="student-name">李四</span>
+                                        <span class="badge">达标</span>
+                                    </div>
+                                    <div class="student-meta">
+                                        <span>L1: 95% (目标80%) ✓</span>
+                                        <span>L2: 85% (目标80%) ✓</span>
+                                    </div>
+                                </div>
+                                <div class="student-item">
+                                    <div class="student-header">
+                                        <span class="student-name">王五</span>
+                                        <span class="badge">接近达标</span>
+                                    </div>
+                                    <div class="student-meta">
+                                        <span>L1: 88% (目标80%) ✓</span>
+                                        <span>L2: 75% (目标80%) ✗</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 试题分析 -->
+                        <div class="section" id="current-questions">
+                            <div class="section-title">❓ 试题分析</div>
+                            <div class="filter-bar">
+                                <input type="text" class="filter-input" placeholder="按班级得分率范围筛选...">
+                            </div>
+                            <div class="question-item" onclick="window.open('question-detail.html', '_blank')">
+                                <div class="question-header">
+                                    <span class="question-title">第1题 - 匀加速直线运动的基本概念</span>
+                                    <span class="question-score">5分</span>
+                                </div>
+                                <div class="question-content">关于物体的运动，以下说法正确的是...</div>
+                                <div class="question-stats">
+                                    <div class="stat-bar">
+                                        <span class="stat-bar-label">班级得分率：</span>
+                                        <span class="stat-bar-value">92%</span>
+                                    </div>
+                                    <div class="stat-bar">
+                                        <span class="stat-bar-label">年级得分率：</span>
+                                        <span class="stat-bar-value">88%</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="question-item" onclick="window.open('question-detail.html', '_blank')">
+                                <div class="question-header">
+                                    <span class="question-title">第2题 - 自由落体运动计算</span>
+                                    <span class="question-score">8分</span>
+                                </div>
+                                <div class="question-content">一个物体从高度h处自由下落，求其到达地面时的速度...</div>
+                                <div class="question-stats">
+                                    <div class="stat-bar">
+                                        <span class="stat-bar-label">班级得分率：</span>
+                                        <span class="stat-bar-value">78%</span>
+                                    </div>
+                                    <div class="stat-bar">
+                                        <span class="stat-bar-label">年级得分率：</span>
+                                        <span class="stat-bar-value">72%</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== 综合控握情况 Tab ===== -->
+            <div id="comprehensive" class="tab-content">
+                <div class="tab-wrapper">
+                    <!-- 主体内容 -->
+                    <div class="tab-main">
+                        <!-- 综合概述 -->
+                        <div class="section" id="comp-overview">
+                            <div class="section-title">📋 综合概述</div>
+                            <div class="stats-grid">
+                                <div class="stat-card">
+                                    <div class="stat-label">难度等级</div>
+                                    <div class="stat-value"><span class="badge">L1 基础</span></div>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="stat-label">高考频次</div>
+                                    <div class="stat-value">高</div>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="stat-label">高考最高层次</div>
+                                    <div class="stat-value"><span class="badge">L3</span></div>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="stat-label">综合达标层次</div>
+                                    <div class="stat-value"><span class="badge">L1</span></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 掌握度分析 -->
+                        <div class="section" id="comp-mastery">
+                            <div class="section-title">📊 掌握度分析</div>
+                            <div class="chart-container">
+                                <div class="chart-title">历次考核综合掌握度趋势</div>
+                                <canvas id="comprehensiveTrendChart"></canvas>
+                            </div>
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>知识点层次</th>
+                                        <th>掌握要求</th>
+                                        <th>学生掌握度</th>
+                                        <th>班级掌握度</th>
+                                        <th>目标值</th>
+                                        <th>考核题数</th>
+                                        <th>可信度</th>
+                                        <th>趋势</th>
+                                        <th>达标率</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><span class="badge">L1 基础</span></td>
+                                        <td>理解基本概念</td>
+                                        <td>89%</td>
+                                        <td>85%</td>
+                                        <td>80%</td>
+                                        <td>12</td>
+                                        <td>0.88</td>
+                                        <td>↑ 上升</td>
+                                        <td>90%</td>
+                                    </tr>
+                                    <tr>
+                                        <td><span class="badge">L2 理解</span></td>
+                                        <td>掌握应用方法</td>
+                                        <td>82%</td>
+                                        <td>78%</td>
+                                        <td>80%</td>
+                                        <td>8</td>
+                                        <td>0.82</td>
+                                        <td>↑ 上升</td>
+                                        <td>80%</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- 达标分析 -->
+                        <div class="section" id="comp-pass">
+                            <div class="section-title">✓ 达标分析</div>
+                            <div class="chart-container">
+                                <div class="chart-title">本班级各层次达标人数统计</div>
+                                <canvas id="comprehensivePassChart"></canvas>
+                            </div>
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>考核层次</th>
+                                        <th>目标值</th>
+                                        <th>达标人数/占比</th>
+                                        <th>接近达标人数/占比</th>
+                                        <th>未达标人数/占比</th>
+                                        <th>学生掌握度</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><span class="badge">L1 基础</span></td>
+                                        <td>80%</td>
+                                        <td>9人 / 90%</td>
+                                        <td>1人 / 10%</td>
+                                        <td>0人 / 0%</td>
+                                        <td>92%</td>
+                                    </tr>
+                                    <tr>
+                                        <td><span class="badge">L2 理解</span></td>
+                                        <td>80%</td>
+                                        <td>8人 / 80%</td>
+                                        <td>1人 / 10%</td>
+                                        <td>1人 / 10%</td>
+                                        <td>78%</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+
+                        </div>
+
+                        <!-- 试题分析 -->
+                        <div class="section" id="comp-questions">
+                            <div class="section-title">❓ 试题分析</div>
+                            <div class="filter-bar">
+                                <input type="text" class="filter-input" placeholder="按班级得分率范围筛选...">
+                            </div>
+                            <div class="question-item" onclick="window.open('question-detail.html', '_blank')">
+                                <div class="question-header">
+                                    <span class="question-title">第1题 - 匀加速直线运动的基本概念</span>
+                                    <span class="question-score">5分</span>
+                                </div>
+                                <div class="question-content">关于物体的运动，以下说法正确的是...</div>
+                                <div class="question-stats">
+                                    <div class="stat-bar">
+                                        <span class="stat-bar-label">班级得分率：</span>
+                                        <span class="stat-bar-value">92%</span>
+                                    </div>
+                                    <div class="stat-bar">
+                                        <span class="stat-bar-label">年级得分率：</span>
+                                        <span class="stat-bar-value">88%</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="question-item" onclick="window.open('question-detail.html', '_blank')">
+                                <div class="question-header">
+                                    <span class="question-title">第2题 - 自由落体运动计算</span>
+                                    <span class="question-score">8分</span>
+                                </div>
+                                <div class="question-content">一个物体从高度h处自由下落，求其到达地面时的速度...</div>
+                                <div class="question-stats">
+                                    <div class="stat-bar">
+                                        <span class="stat-bar-label">班级得分率：</span>
+                                        <span class="stat-bar-value">78%</span>
+                                    </div>
+                                    <div class="stat-bar">
+                                        <span class="stat-bar-label">年级得分率：</span>
+                                        <span class="stat-bar-value">72%</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== 学生错题 Tab ===== -->
+            <div id="errors" class="tab-content">
+                <div class="tab-wrapper">
+                    <div class="tab-main">
+                        <!-- 学生错题 -->
+                        <div class="section">
+                            <div class="section-title">❌ 学生错题</div>
+                            <div class="filter-bar">
+                                <span style="font-size: 12px; color: #666;">学生得分率低于：</span>
+                                <input type="number" class="filter-input" value="60" style="width: 60px;">
+                                <span style="font-size: 12px; color: #666;">%</span>
+                            </div>
+
+                            <div class="error-item" onclick="toggleErrorDetails(event)">
+                                <div class="error-header">
+                                    <span class="error-title">第1题 - 匀加速直线运动的基本概念</span>
+                                    <span class="error-rate">学生得分率: 35%</span>
+                                </div>
+                                <div class="error-details">
+                                    <div class="error-detail-row">
+                                        <span>考试名称</span>
+                                        <span>班级得分率</span>
+                                        <span>年级得分率</span>
+                                    </div>
+                                    <div class="error-detail-row">
+                                        <span>2024年1月模拟考</span>
+                                        <span>45%</span>
+                                        <span>52%</span>
+                                    </div>
+                                    <div class="error-detail-row">
+                                        <span>2023年12月模拟考</span>
+                                        <span>38%</span>
+                                        <span>48%</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="error-item" onclick="toggleErrorDetails(event)">
+                                <div class="error-header">
+                                    <span class="error-title">第3题 - 运动方程应用</span>
+                                    <span class="error-rate">班级得分率: 52%</span>
+                                </div>
+                                <div class="error-details">
+                                    <div class="error-detail-row">
+                                        <span>考试名称</span>
+                                        <span>班级得分率</span>
+                                        <span>年级得分率</span>
+                                    </div>
+                                    <div class="error-detail-row">
+                                        <span>2024年1月模拟考</span>
+                                        <span>52%</span>
+                                        <span>58%</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 高考真题 -->
+                        <div class="section">
+                            <div class="section-title">🎯 高考真题</div>
+
+                            <div class="error-item" onclick="toggleErrorDetails(event)">
+                                <div class="error-header">
+                                    <span class="error-title">2023年全国卷I - 第6题</span>
+                                    <span class="error-rate">难度: 中等</span>
+                                </div>
+                                <div class="error-details">
+                                    <div style="margin-bottom: 12px;">
+                                        <strong>题目：</strong>一物体从静止开始做匀加速直线运动，第1秒内的位移为1m，则第3秒内的位移为...
+                                    </div>
+                                    <div style="margin-bottom: 12px;">
+                                        <strong>答案：</strong>5m
+                                    </div>
+                                    <div>
+                                        <strong>解析：</strong>利用匀加速直线运动的规律，相邻时间间隔内的位移比为奇数比...
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="error-item" onclick="toggleErrorDetails(event)">
+                                <div class="error-header">
+                                    <span class="error-title">2022年全国卷II - 第7题</span>
+                                    <span class="error-rate">难度: 中等</span>
+                                </div>
+                                <div class="error-details">
+                                    <div style="margin-bottom: 12px;">
+                                        <strong>题目：</strong>物体做匀加速直线运动，加速度为a，初速度为v₀，求第n秒末的速度...
+                                    </div>
+                                    <div style="margin-bottom: 12px;">
+                                        <strong>答案：</strong>v = v₀ + an
+                                    </div>
+                                    <div>
+                                        <strong>解析：</strong>根据速度公式v = v₀ + at，当t = n时...
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 筛选模式切换
+        function switchFilterMode(event, mode) {
+            event.preventDefault();
+            
+            // 切换按钮状态
+            const tabs = document.querySelectorAll('.filter-tab');
+            tabs.forEach(tab => tab.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            // 切换内容显示
+            const contents = document.querySelectorAll('.filter-content');
+            contents.forEach(content => content.classList.remove('active'));
+            document.getElementById(mode + '-filter').classList.add('active');
+        }
+
+        // 选择知识点
+        function selectKnowledge(event) {
+            event.stopPropagation();
+            const items = document.querySelectorAll('.tree-item');
+            items.forEach(item => item.classList.remove('active'));
+            event.target.classList.add('active');
+        }
+
+        // 切换树项
+        function toggleTreeItem(event) {
+            event.target.classList.toggle('expanded');
+        }
+
+        // Tab 切换
+        function switchTab(event, tabName) {
+            event.preventDefault();
+            
+            const contents = document.querySelectorAll('.tab-content');
+            contents.forEach(content => content.classList.remove('active'));
+            
+            const tabs = document.querySelectorAll('.tab');
+            tabs.forEach(tab => tab.classList.remove('active'));
+            
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+            
+            setTimeout(() => {
+                if (tabName === 'current') {
+                    initCurrentCharts();
+                } else if (tabName === 'comprehensive') {
+                    initComprehensiveCharts();
+                }
+            }, 100);
+        }
+
+        // 快速导航
+        function scrollToSection(sectionId) {
+            const section = document.getElementById(sectionId);
+            if (section) {
+                section.scrollIntoView({ behavior: 'smooth' });
+                // 更新导航按钮状态
+                const navItems = document.querySelectorAll('.tab-nav-item');
+                navItems.forEach(item => item.classList.remove('active'));
+                event.target.classList.add('active');
+            }
+        }
+
+        // 展开/收起错题详情
+        function toggleErrorDetails(event) {
+            const details = event.currentTarget.querySelector('.error-details');
+            details.classList.toggle('show');
+        }
+
+        // 初始化本次考核图表
+        function initCurrentCharts() {
+            // 掌握度分析
+            const ctx1 = document.getElementById('currentMasteryChart');
+            if (ctx1 && !ctx1.chart) {
+                ctx1.chart = new Chart(ctx1, {
+                    type: 'bar',
+                    data: {
+                        labels: ['L1 基础', 'L2 理解'],
+                        datasets: [
+                            {
+                                label: '学生掌握度',
+                                data: [92, 78],
+                                backgroundColor: '#3b82f6'
+                            },
+                            {
+                                label: '班级掌握度',
+                                data: [88, 72],
+                                backgroundColor: '#10b981'
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'top' }
+                        },
+                        scales: {
+                            y: { beginAtZero: true, max: 100 }
+                        }
+                    }
+                });
+            }
+
+            // 达标分析
+            const ctx2 = document.getElementById('currentPassChart');
+            if (ctx2 && !ctx2.chart) {
+                ctx2.chart = new Chart(ctx2, {
+                    type: 'bar',
+                    data: {
+                        labels: ['L1 基础', 'L2 理解'],
+                        datasets: [
+                            {
+                                label: '达标人数',
+                                data: [9, 7],
+                                backgroundColor: '#10b981'
+                            },
+                            {
+                                label: '接近达标人数',
+                                data: [1, 2],
+                                backgroundColor: '#f59e0b'
+                            },
+                            {
+                                label: '未达标人数',
+                                data: [0, 1],
+                                backgroundColor: '#ef4444'
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'top' }
+                        },
+                        scales: {
+                            y: { beginAtZero: true, stacked: true }
+                        }
+                    }
+                });
+            }
+        }
+
+        // 初始化综合掌握图表
+        function initComprehensiveCharts() {
+            // 趋势分析
+            const ctx1 = document.getElementById('comprehensiveTrendChart');
+            if (ctx1 && !ctx1.chart) {
+                ctx1.chart = new Chart(ctx1, {
+                    type: 'line',
+                    data: {
+                        labels: ['2023/10/15 月考', '2023/11/20 月考', '2023/12/25 期末', '2024/01/15 模拟'],
+                        datasets: [
+                            {
+                                label: 'L1 基础',
+                                data: [85, 87, 88, 89],
+                                borderColor: '#3b82f6',
+                                backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                                tension: 0.4,
+                                fill: true
+                            },
+                            {
+                                label: 'L2 理解',
+                                data: [78, 79, 80, 82],
+                                borderColor: '#10b981',
+                                backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                                tension: 0.4,
+                                fill: true
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'top' }
+                        },
+                        scales: {
+                            y: { beginAtZero: false, min: 70, max: 100 }
+                        }
+                    }
+                });
+            }
+
+            // 综合达标分析
+            const ctx2 = document.getElementById('comprehensivePassChart');
+            if (ctx2 && !ctx2.chart) {
+                ctx2.chart = new Chart(ctx2, {
+                    type: 'bar',
+                    data: {
+                        labels: ['L1 基础', 'L2 理解'],
+                        datasets: [
+                            {
+                                label: '达标人数',
+                                data: [9, 8],
+                                backgroundColor: '#10b981'
+                            },
+                            {
+                                label: '接近达标人数',
+                                data: [1, 1],
+                                backgroundColor: '#f59e0b'
+                            },
+                            {
+                                label: '未达标人数',
+                                data: [0, 1],
+                                backgroundColor: '#ef4444'
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'top' }
+                        },
+                        scales: {
+                            y: { beginAtZero: true, stacked: true }
+                        }
+                    }
+                });
+            }
+        }
+
+        // 页面加载时初始化图表
+        window.addEventListener('load', () => {
+            initCurrentCharts();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>试题详情 - 教师分析系统</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            color: white;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-left h1 {
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+
+        .back-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 10px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .back-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .question-filter {
+            background: white;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .filter-label {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .filter-btn {
+            padding: 8px 12px;
+            background: #f0f0f0;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.3s;
+        }
+
+        .filter-btn:hover {
+            background: #e0e0e0;
+        }
+
+        .filter-btn.active {
+            background: #2563eb;
+            color: white;
+            border-color: #2563eb;
+        }
+
+        .question-nav {
+            background: white;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .nav-btn {
+            padding: 8px 12px;
+            background: #f0f0f0;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .nav-btn:hover {
+            background: #e0e0e0;
+        }
+
+        .nav-btn.active {
+            background: #2563eb;
+            color: white;
+            border-color: #2563eb;
+        }
+
+        .content-section {
+            background: white;
+            padding: 24px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1a1a1a;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        .question-content {
+            background: #f9fafb;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            border-left: 4px solid #2563eb;
+        }
+
+        .question-text {
+            font-size: 15px;
+            line-height: 1.6;
+            color: #333;
+            margin-bottom: 12px;
+        }
+
+        .question-meta {
+            display: flex;
+            gap: 16px;
+            font-size: 13px;
+            color: #666;
+        }
+
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            background: #dbeafe;
+            color: #1e40af;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .answer-section {
+            background: #f0fdf4;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            border-left: 4px solid #10b981;
+        }
+
+        .answer-title {
+            font-weight: 600;
+            color: #065f46;
+            margin-bottom: 8px;
+        }
+
+        .answer-text {
+            color: #166534;
+            line-height: 1.6;
+            font-size: 14px;
+        }
+
+        .analysis-section {
+            background: #fef3c7;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            border-left: 4px solid #f59e0b;
+        }
+
+        .analysis-title {
+            font-weight: 600;
+            color: #92400e;
+            margin-bottom: 8px;
+        }
+
+        .analysis-text {
+            color: #78350f;
+            line-height: 1.6;
+            font-size: 14px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #e8ecf1 100%);
+            padding: 16px;
+            border-radius: 8px;
+            border-left: 4px solid #2563eb;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #1a1a1a;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-bottom: 20px;
+        }
+
+        .error-analysis {
+            background: #fee2e2;
+            padding: 16px;
+            border-radius: 8px;
+            border-left: 4px solid #ef4444;
+            margin-bottom: 16px;
+        }
+
+        .error-type {
+            font-weight: 600;
+            color: #7f1d1d;
+            margin-bottom: 8px;
+        }
+
+        .error-content {
+            color: #991b1b;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .error-students {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid #fecaca;
+        }
+
+        .student-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .student-tag {
+            display: inline-block;
+            padding: 4px 8px;
+            background: #fecaca;
+            color: #7f1d1d;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+
+        .similar-questions {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 16px;
+        }
+
+        .question-card {
+            background: #f9fafb;
+            padding: 16px;
+            border-radius: 8px;
+            border: 1px solid #e5e7eb;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .question-card:hover {
+            border-color: #2563eb;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.1);
+        }
+
+        .card-title {
+            font-weight: 600;
+            color: #2563eb;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .card-content {
+            color: #666;
+            font-size: 13px;
+            line-height: 1.5;
+            margin-bottom: 8px;
+        }
+
+        .card-meta {
+            font-size: 12px;
+            color: #999;
+        }
+
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                text-align: center;
+                gap: 12px;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .similar-questions {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 头部 -->
+    <div class="header">
+        <div class="header-content">
+            <div class="header-left">
+                <h1>试题详情分析</h1>
+                <p>2024年高考物理模拟考试 - 第一次 | 高三(1)班</p>
+            </div>
+            <button class="back-btn" onclick="window.history.back()">← 返回</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- 试题筛选 -->
+        <div class="question-filter">
+            <span class="filter-label">按题号切换：</span>
+            <button class="nav-btn active" onclick="switchQuestion(1)">第1题</button>
+            <button class="nav-btn" onclick="switchQuestion(2)">第2题</button>
+            <button class="nav-btn" onclick="switchQuestion(3)">第3题</button>
+            <button class="nav-btn" onclick="switchQuestion(4)">第4题</button>
+            <button class="nav-btn" onclick="switchQuestion(5)">第5题</button>
+        </div>
+
+        <!-- 试题内容 -->
+        <div class="content-section">
+            <div class="section-title">📝 试题内容</div>
+            
+            <div class="question-content">
+                <div class="question-text">
+                    <strong>第1题（单选题，5分）</strong><br>
+                    关于物体的运动，以下说法正确的是（）<br>
+                    A. 速度为零的物体，其加速度一定为零<br>
+                    B. 加速度为零的物体，其速度一定为零<br>
+                    C. 物体的速度改变，则物体一定受到力的作用<br>
+                    D. 物体的速度不变，则物体一定不受力的作用
+                </div>
+                <div class="question-meta">
+                    <div class="meta-item">
+                        <span>题型：</span>
+                        <span class="badge">单选题</span>
+                    </div>
+                    <div class="meta-item">
+                        <span>分值：</span>
+                        <span class="badge">5分</span>
+                    </div>
+                    <div class="meta-item">
+                        <span>知识点：</span>
+                        <span class="badge">运动学基础</span>
+                    </div>
+                    <div class="meta-item">
+                        <span>难度：</span>
+                        <span class="badge">L1</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="answer-section">
+                <div class="answer-title">✓ 标准答案</div>
+                <div class="answer-text">
+                    答案：C<br>
+                    解析：物体的速度改变意味着速度的大小或方向发生了变化，这必然导致加速度不为零。根据牛顿第二定律，加速度不为零说明物体受到了合力的作用。因此选项C正确。
+                </div>
+            </div>
+
+            <div class="analysis-section">
+                <div class="analysis-title">💡 解题思路</div>
+                <div class="analysis-text">
+                    本题考查的是对速度、加速度和力三者关系的理解。关键是要明确：<br>
+                    1. 速度为零不代表加速度为零（如竖直上抛运动的最高点）<br>
+                    2. 加速度为零不代表速度为零（如匀速直线运动）<br>
+                    3. 速度改变必然伴随加速度不为零<br>
+                    4. 根据牛顿第二定律，加速度不为零必然存在合力
+                </div>
+            </div>
+        </div>
+
+        <!-- 作答统计 -->
+        <div class="content-section">
+            <div class="section-title">📊 学生作答分布</div>
+            
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">班级得分率</div>
+                    <div class="stat-value">92%</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">年级得分率</div>
+                    <div class="stat-value">88%</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">班级答题人数</div>
+                    <div class="stat-value">10</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">班级得分人数</div>
+                    <div class="stat-value">9</div>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <canvas id="answerDistribution"></canvas>
+            </div>
+
+            <div style="margin-top: 20px;">
+                <h4 style="margin-bottom: 12px; color: #333;">各选项选择情况</h4>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;">
+                    <div style="background: #d1fae5; padding: 12px; border-radius: 8px; border-left: 4px solid #10b981;">
+                        <div style="font-weight: 600; color: #065f46; margin-bottom: 4px;">选项 A</div>
+                        <div style="color: #166534; font-size: 14px;">1人 (10%)</div>
+                    </div>
+                    <div style="background: #d1fae5; padding: 12px; border-radius: 8px; border-left: 4px solid #10b981;">
+                        <div style="font-weight: 600; color: #065f46; margin-bottom: 4px;">选项 B</div>
+                        <div style="color: #166534; font-size: 14px;">0人 (0%)</div>
+                    </div>
+                    <div style="background: #d1fae5; padding: 12px; border-radius: 8px; border-left: 4px solid #10b981;">
+                        <div style="font-weight: 600; color: #065f46; margin-bottom: 4px;">选项 C ✓</div>
+                        <div style="color: #166534; font-size: 14px;">9人 (90%)</div>
+                    </div>
+                    <div style="background: #fee2e2; padding: 12px; border-radius: 8px; border-left: 4px solid #ef4444;">
+                        <div style="font-weight: 600; color: #7f1d1d; margin-bottom: 4px;">选项 D</div>
+                        <div style="color: #991b1b; font-size: 14px;">0人 (0%)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 优秀作答案例 -->
+        <div class="content-section">
+            <div class="section-title">⭐ 优秀作答案例</div>
+            
+            <div style="background: #f0fdf4; padding: 16px; border-radius: 8px; margin-bottom: 12px;">
+                <div style="font-weight: 600; color: #065f46; margin-bottom: 8px;">张三 - 满分答案</div>
+                <div style="color: #166534; font-size: 14px; line-height: 1.6;">
+                    答案：C<br>
+                    理由：根据牛顿第二定律 F=ma，物体的速度改变说明加速度不为零，即物体受到了合力的作用。而选项A、B、D都是对速度、加速度和力关系的误解。
+                </div>
+            </div>
+
+            <div style="background: #f0fdf4; padding: 16px; border-radius: 8px;">
+                <div style="font-weight: 600; color: #065f46; margin-bottom: 8px;">李四 - 满分答案</div>
+                <div style="color: #166534; font-size: 14px; line-height: 1.6;">
+                    答案：C<br>
+                    理由：这道题考查的是对基本物理概念的理解。速度改变必然伴随加速度，加速度不为零必然存在合力，这是牛顿运动定律的核心内容。
+                </div>
+            </div>
+        </div>
+
+        <!-- 典型错误分析 -->
+        <div class="content-section">
+            <div class="section-title">❌ 典型错误分析</div>
+            
+            <div class="error-analysis">
+                <div class="error-type">错误类型1：混淆速度与加速度的概念</div>
+                <div class="error-content">
+                    <strong>错误表现：</strong>选择选项A或B<br>
+                    <strong>根本原因：</strong>学生对速度为零和加速度为零的关系理解不清，不知道这两个量是独立的物理量。<br>
+                    <strong>教学建议：</strong>通过竖直上抛运动的最高点（速度为零但加速度不为零）和匀速直线运动（加速度为零但速度不为零）来加深学生的理解。
+                    <div class="error-students">
+                        <strong>出错学生：</strong>
+                        <div class="student-list">
+                            <span class="student-tag">陈十二</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="error-analysis">
+                <div class="error-type">错误类型2：对力与运动关系的理解偏差</div>
+                <div class="error-content">
+                    <strong>错误表现：</strong>选择选项D<br>
+                    <strong>根本原因：</strong>学生可能认为"速度不变就不需要力"，这是对惯性定律的误解。<br>
+                    <strong>教学建议：</strong>强调牛顿第一定律的准确含义：物体受到的合力为零时，物体保持匀速直线运动或静止状态。速度不变只说明加速度为零，不说明不受力。
+                    <div class="error-students">
+                        <strong>出错学生：</strong>
+                        <div class="student-list">
+                            无
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 举一反三 -->
+        <div class="content-section">
+            <div class="section-title">🔄 举一反三 - 相似题目</div>
+            
+            <div class="similar-questions">
+                <div class="question-card">
+                    <div class="card-title">相似题1：速度与加速度关系</div>
+                    <div class="card-content">
+                        一个物体在水平面上运动，其速度随时间的变化如图所示。下列说法正确的是（）
+                    </div>
+                    <div class="card-meta">难度：L1 | 来源：2023年模拟考</div>
+                </div>
+
+                <div class="question-card">
+                    <div class="card-title">相似题2：力与运动的关系</div>
+                    <div class="card-content">
+                        关于物体的受力与运动状态的关系，以下说法正确的是（）
+                    </div>
+                    <div class="card-meta">难度：L1 | 来源：2023年高考真题</div>
+                </div>
+
+                <div class="question-card">
+                    <div class="card-title">相似题3：牛顿运动定律应用</div>
+                    <div class="card-content">
+                        一个物体受到多个力的作用，其合力为零。则该物体的运动状态是（）
+                    </div>
+                    <div class="card-meta">难度：L2 | 来源：2024年模拟考</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 高考真题 -->
+        <div class="content-section">
+            <div class="section-title">🎯 相关高考真题</div>
+            
+            <div style="background: #fef3c7; padding: 16px; border-radius: 8px; margin-bottom: 12px;">
+                <div style="font-weight: 600; color: #92400e; margin-bottom: 8px;">2023年全国卷I - 第1题</div>
+                <div style="color: #78350f; font-size: 14px; line-height: 1.6;">
+                    关于物体的运动，以下说法正确的是（）
+                    <br>A. 物体的速度为零时，其加速度一定为零
+                    <br>B. 物体的加速度为零时，其速度一定为零
+                    <br>C. 物体的速度改变，则物体一定受到力的作用
+                    <br>D. 物体的速度不变，则物体一定不受力的作用
+                </div>
+            </div>
+
+            <div style="background: #fef3c7; padding: 16px; border-radius: 8px;">
+                <div style="font-weight: 600; color: #92400e; margin-bottom: 8px;">2022年全国卷II - 第2题</div>
+                <div style="color: #78350f; font-size: 14px; line-height: 1.6;">
+                    一个物体在水平面上运动，其速度-时间图像如图所示。下列说法正确的是（）
+                    <br>A. 物体在整个过程中都做加速运动
+                    <br>B. 物体在整个过程中都受到摩擦力的作用
+                    <br>C. 物体的加速度先增大后减小
+                    <br>D. 物体的加速度大小始终相等
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 初始化图表
+        function initChart() {
+            const ctx = document.getElementById('answerDistribution');
+            if (ctx && !ctx.chart) {
+                ctx.chart = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['选项A', '选项B', '选项C (正确)', '选项D'],
+                        datasets: [{
+                            data: [1, 0, 9, 0],
+                            backgroundColor: [
+                                '#fee2e2',
+                                '#f3f4f6',
+                                '#d1fae5',
+                                '#fee2e2'
+                            ],
+                            borderColor: '#fff',
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom'
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        // 切换试题
+        function switchQuestion(questionId) {
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            console.log('切换到第' + questionId + '题');
+            // 这里可以重新加载该试题的数据
+        }
+
+        // 页面加载时初始化
+        window.addEventListener('load', () => {
+            initChart();
+        });
+    </script>
+</body>
+</html>

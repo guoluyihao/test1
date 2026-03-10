@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学生详情分析 - 教师分析系统</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            color: white;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .header-content {
+            max-width: 1600px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-left h1 {
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+
+        .header-left p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .back-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 10px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .back-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .main-container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+            display: flex;
+            gap: 20px;
+        }
+
+        /* 左侧学生列表 */
+        .sidebar {
+            width: 280px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: fit-content;
+        }
+
+        .sidebar-header {
+            padding: 16px;
+            background: #f9fafb;
+            border-bottom: 1px solid #e5e7eb;
+            font-weight: 600;
+            color: #333;
+            font-size: 14px;
+        }
+
+        .student-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .student-item {
+            padding: 12px 16px;
+            border-bottom: 1px solid #e5e7eb;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .student-item:hover {
+            background: #f9fafb;
+        }
+
+        .student-item.active {
+            background: #dbeafe;
+            border-left: 3px solid #2563eb;
+        }
+
+        .student-rank {
+            font-size: 12px;
+            color: #999;
+            min-width: 30px;
+        }
+
+        .student-name {
+            flex: 1;
+            font-size: 13px;
+            color: #333;
+        }
+
+        /* 右侧内容 */
+        .content {
+            flex: 1;
+        }
+
+        /* 学生基本信息 */
+        .student-info {
+            background: white;
+            border-radius: 8px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            display: flex;
+            gap: 24px;
+            align-items: center;
+        }
+
+        .student-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        .student-details {
+            flex: 1;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 16px;
+        }
+
+        .detail-item {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .detail-label {
+            font-size: 12px;
+            color: #999;
+        }
+
+        .detail-value {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        /* 得分率分类对比 */
+        .score-comparison {
+            background: white;
+            border-radius: 8px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        .comparison-group {
+            margin-bottom: 24px;
+        }
+
+        .group-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #666;
+            margin-bottom: 12px;
+        }
+
+        .comparison-items {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+        }
+
+        .comparison-item {
+            background: #f9fafb;
+            padding: 12px;
+            border-radius: 6px;
+            border: 1px solid #e5e7eb;
+            transition: all 0.3s;
+        }
+
+        .comparison-item:hover {
+            border-color: #2563eb;
+            background: #f0f9ff;
+        }
+
+        .item-label {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .item-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #2563eb;
+            margin-bottom: 4px;
+        }
+
+        .item-detail {
+            font-size: 11px;
+            color: #999;
+        }
+
+        /* 知识点掌握分析 */
+        .knowledge-analysis {
+            background: white;
+            border-radius: 8px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        /* 统计卡片 */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #e8ecf1 100%);
+            padding: 16px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: bold;
+            color: #2563eb;
+            margin-bottom: 8px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 4px;
+        }
+
+        .stat-detail {
+            font-size: 11px;
+            color: #999;
+        }
+
+        /* 图表容器 */
+        .chart-section {
+            background: #f9fafb;
+            padding: 16px;
+            border-radius: 6px;
+            margin-bottom: 16px;
+        }
+
+        .chart-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 12px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 250px;
+        }
+
+        /* 筛选工具 */
+        .filter-section {
+            background: #f9fafb;
+            padding: 16px;
+            border-radius: 6px;
+            margin-bottom: 16px;
+        }
+
+        .filter-row {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .filter-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .filter-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #666;
+            min-width: 80px;
+        }
+
+        .filter-options {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 6px 12px;
+            border: 1px solid #d1d5db;
+            background: white;
+            border-radius: 4px;
+            font-size: 12px;
+            color: #666;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .filter-btn:hover {
+            border-color: #2563eb;
+            color: #2563eb;
+        }
+
+        .filter-btn.active {
+            background: #2563eb;
+            border-color: #2563eb;
+            color: white;
+        }
+
+        /* 表格 */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 16px;
+        }
+
+        .data-table thead {
+            background: #f9fafb;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        .data-table th {
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            color: #333;
+            font-size: 13px;
+        }
+
+        .data-table td {
+            padding: 12px;
+            border-bottom: 1px solid #e5e7eb;
+            font-size: 13px;
+        }
+
+        .data-table tbody tr:hover {
+            background: #f9fafb;
+        }
+
+        .positive {
+            color: #16a34a;
+        }
+
+        .negative {
+            color: #dc2626;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #e5e7eb;
+            border-radius: 3px;
+            overflow: hidden;
+            margin: 4px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #2563eb;
+            border-radius: 3px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .badge-success {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .badge-warning {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .badge-danger {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        @media (max-width: 1200px) {
+            .main-container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-content">
+            <div class="header-left">
+                <h1>学生详情分析</h1>
+                <p id="headerSubtitle">2024年高三年级第一学期（数学）第一单元知识点模考</p>
+            </div>
+            <button class="back-btn" onclick="history.back()">← 返回</button>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <!-- 左侧学生列表 -->
+        <div class="sidebar">
+            <div class="sidebar-header">按班级排名筛选</div>
+            <div class="student-list">
+                <div class="student-item active" onclick="selectStudent(this, '秦思雨')">
+                    <span class="student-rank">3</span>
+                    <span class="student-name">秦思雨</span>
+                </div>
+                <div class="student-item" onclick="selectStudent(this, '张浩然')">
+                    <span class="student-rank">5</span>
+                    <span class="student-name">张浩然</span>
+                </div>
+                <div class="student-item" onclick="selectStudent(this, '李明')">
+                    <span class="student-rank">8</span>
+                    <span class="student-name">李明</span>
+                </div>
+                <div class="student-item" onclick="selectStudent(this, '王芳')">
+                    <span class="student-rank">12</span>
+                    <span class="student-name">王芳</span>
+                </div>
+                <div class="student-item" onclick="selectStudent(this, '刘晓')">
+                    <span class="student-rank">15</span>
+                    <span class="student-name">刘晓</span>
+                </div>
+                <div class="student-item" onclick="selectStudent(this, '陈思')">
+                    <span class="student-rank">18</span>
+                    <span class="student-name">陈思</span>
+                </div>
+                <div class="student-item" onclick="selectStudent(this, '周洋')">
+                    <span class="student-rank">22</span>
+                    <span class="student-name">周洋</span>
+                </div>
+                <div class="student-item" onclick="selectStudent(this, '吴鹏')">
+                    <span class="student-rank">25</span>
+                    <span class="student-name">吴鹏</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧内容 -->
+        <div class="content">
+            <!-- 学生基本信息 -->
+            <div class="student-info">
+                <div class="student-avatar">秦</div>
+                <div class="student-details">
+                    <div class="detail-item">
+                        <span class="detail-label">学号</span>
+                        <span class="detail-value">20230139</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">班级分层</span>
+                        <span class="detail-value">A层</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">班级排名</span>
+                        <span class="detail-value">3/53</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">本次成绩</span>
+                        <span class="detail-value">45.5</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 得分率分类对比 -->
+            <div class="score-comparison">
+                <div class="section-title">得分率分类对比</div>
+
+                <!-- 总分 -->
+                <div class="comparison-group">
+                    <div class="group-title">总分</div>
+                    <div class="comparison-items">
+                        <div class="comparison-item">
+                            <div class="item-label">学生成绩</div>
+                            <div class="item-value">45.5</div>
+                            <div class="item-detail">班级平均：48 | 差值：-2.5</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 难度分类 -->
+                <div class="comparison-group">
+                    <div class="group-title">难度分类</div>
+                    <div class="comparison-items">
+                        <div class="comparison-item">
+                            <div class="item-label">简单题</div>
+                            <div class="item-value">88%</div>
+                            <div class="item-detail">班级：92% | 差值：-4%</div>
+                        </div>
+                        <div class="comparison-item">
+                            <div class="item-label">中等题</div>
+                            <div class="item-value">72%</div>
+                            <div class="item-detail">班级：78% | 差值：-6%</div>
+                        </div>
+                        <div class="comparison-item">
+                            <div class="item-label">困难题</div>
+                            <div class="item-value">35%</div>
+                            <div class="item-detail">班级：42% | 差值：-7%</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 主客观 -->
+                <div class="comparison-group">
+                    <div class="group-title">主客观分类</div>
+                    <div class="comparison-items">
+                        <div class="comparison-item">
+                            <div class="item-label">客观题</div>
+                            <div class="item-value">82%</div>
+                            <div class="item-detail">班级：85% | 差值：-3%</div>
+                        </div>
+                        <div class="comparison-item">
+                            <div class="item-label">主观题</div>
+                            <div class="item-value">28%</div>
+                            <div class="item-detail">班级：35% | 差值：-7%</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 题型分类 -->
+                <div class="comparison-group">
+                    <div class="group-title">题型分类</div>
+                    <div class="comparison-items">
+                        <div class="comparison-item">
+                            <div class="item-label">选择题</div>
+                            <div class="item-value">85%</div>
+                            <div class="item-detail">班级：88% | 差值：-3%</div>
+                        </div>
+                        <div class="comparison-item">
+                            <div class="item-label">填空题</div>
+                            <div class="item-value">75%</div>
+                            <div class="item-detail">班级：80% | 差值：-5%</div>
+                        </div>
+                        <div class="comparison-item">
+                            <div class="item-label">解答题</div>
+                            <div class="item-value">25%</div>
+                            <div class="item-detail">班级：32% | 差值：-7%</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 知识点掌握分析 -->
+            <div class="knowledge-analysis">
+                <div class="section-title">知识点掌握分析</div>
+
+                <!-- 统计卡片 -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value">51</div>
+                        <div class="stat-label">覆盖知识点数</div>
+                        <div class="stat-detail">L1: 14  L2: 26  L3: 11</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">↑ 12  ↓ 26</div>
+                        <div class="stat-label">横向比较</div>
+                        <div class="stat-detail">高于年级 / 低于年级</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">12</div>
+                        <div class="stat-label">达标统计</div>
+                        <div class="stat-detail">未达标: 11个</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">↑ 12  ↓ 26</div>
+                        <div class="stat-label">趋势统计</div>
+                        <div class="stat-detail">上升 / 下降</div>
+                    </div>
+                </div>
+
+                <!-- 模块统计 -->
+                <div style="margin-bottom: 24px;">
+                    <div style="font-size: 13px; color: #666; margin-bottom: 12px;">
+                        <strong>模块统计</strong> - 目录层级：一级目录、二级目录
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                        <div class="chart-section">
+                            <div class="chart-title">达标分析</div>
+                            <div class="chart-container">
+                                <canvas id="passChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="chart-section">
+                            <div class="chart-title">失分分析</div>
+                            <div class="chart-container">
+                                <canvas id="failChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 筛选工具 -->
+                <div class="filter-section">
+                    <div style="font-size: 13px; font-weight: 600; color: #333; margin-bottom: 12px;">筛选与分析工具</div>
+                    <div class="filter-row">
+                        <span class="filter-label">知识点层级筛选：</span>
+                        <div class="filter-options">
+                            <button class="filter-btn active" onclick="toggleFilter(this)">全部</button>
+                            <button class="filter-btn" onclick="toggleFilter(this)">L1</button>
+                            <button class="filter-btn" onclick="toggleFilter(this)">L2</button>
+                            <button class="filter-btn" onclick="toggleFilter(this)">L3</button>
+                            <button class="filter-btn" onclick="toggleFilter(this)">L4</button>
+                        </div>
+                    </div>
+                    <div class="filter-row">
+                        <span class="filter-label">一级目录：</span>
+                        <div class="filter-options">
+                            <button class="filter-btn active" onclick="toggleFilter(this)">全部</button>
+                            <button class="filter-btn" onclick="toggleFilter(this)">力学</button>
+                            <button class="filter-btn" onclick="toggleFilter(this)">电学</button>
+                            <button class="filter-btn" onclick="toggleFilter(this)">基础物理</button>
+                        </div>
+                    </div>
+                    <div class="filter-row">
+                        <span class="filter-label">知识点标签筛选：</span>
+                        <div class="filter-options">
+                            <button class="filter-btn active" onclick="toggleFilter(this)">全部</button>
+                            <button class="filter-btn" onclick="toggleFilter(this)">基础不上</button>
+                            <button class="filter-btn" onclick="toggleFilter(this)">差距显著</button>
+                        </div>
+                    </div>
+                    <div class="filter-row">
+                        <span class="filter-label">教学策略筛选：</span>
+                        <div class="filter-options">
+                            <button class="filter-btn active" onclick="toggleFilter(this)">全部</button>
+                            <button class="filter-btn" onclick="toggleFilter(this)">必讲</button>
+                            <button class="filter-btn" onclick="toggleFilter(this)">强化</button>
+                            <button class="filter-btn" onclick="toggleFilter(this)">略讲</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 知识点表格 -->
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>知识点名称</th>
+                            <th>层级</th>
+                            <th>班级掌握度</th>
+                            <th>横向比较</th>
+                            <th>达标情况</th>
+                            <th>趋势</th>
+                            <th>涉及题数</th>
+                            <th>标签</th>
+                            <th>优先级</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><a href="student-knowledge-detail.html" style="color: #2563eb; text-decoration: none;">匀加速直线运动</a></td>
+                            <td>L1</td>
+                            <td>
+                                <div class="progress-bar"><div class="progress-fill" style="width: 92%;"></div></div>
+                                92%
+                            </td>
+                            <td><span class="positive">+4%</span></td>
+                            <td><span class="badge badge-success">达标</span></td>
+                            <td>↑ 上升</td>
+                            <td>3</td>
+                            <td><span class="badge badge-success">基础掌握</span></td>
+                            <td>必讲</td>
+                        </tr>
+                        <tr>
+                            <td><a href="student-knowledge-detail.html" style="color: #2563eb; text-decoration: none;">圆周运动</a></td>
+                            <td>L2</td>
+                            <td>
+                                <div class="progress-bar"><div class="progress-fill" style="width: 78%;"></div></div>
+                                78%
+                            </td>
+                            <td><span class="positive">+2%</span></td>
+                            <td><span class="badge badge-success">达标</span></td>
+                            <td>→ 稳定</td>
+                            <td>2</td>
+                            <td><span class="badge badge-warning">重点掌握</span></td>
+                            <td>强化</td>
+                        </tr>
+                        <tr>
+                            <td><a href="student-knowledge-detail.html" style="color: #2563eb; text-decoration: none;">万有引力</a></td>
+                            <td>L2</td>
+                            <td>
+                                <div class="progress-bar"><div class="progress-fill" style="width: 65%;"></div></div>
+                                65%
+                            </td>
+                            <td><span class="negative">-1%</span></td>
+                            <td><span class="badge badge-warning">接近达标</span></td>
+                            <td>→ 稳定</td>
+                            <td>2</td>
+                            <td><span class="badge badge-warning">差距显著</span></td>
+                            <td>强化</td>
+                        </tr>
+                        <tr>
+                            <td><a href="student-knowledge-detail.html" style="color: #2563eb; text-decoration: none;">功和能</a></td>
+                            <td>L3</td>
+                            <td>
+                                <div class="progress-bar"><div class="progress-fill" style="width: 52%;"></div></div>
+                                52%
+                            </td>
+                            <td><span class="negative">-3%</span></td>
+                            <td><span class="badge badge-danger">未达标</span></td>
+                            <td>↓ 下降</td>
+                            <td>3</td>
+                            <td><span class="badge badge-danger">基础不上</span></td>
+                            <td>必讲</td>
+                        </tr>
+                        <tr>
+                            <td><a href="student-knowledge-detail.html" style="color: #2563eb; text-decoration: none;">动量定理</a></td>
+                            <td>L3</td>
+                            <td>
+                                <div class="progress-bar"><div class="progress-fill" style="width: 38%;"></div></div>
+                                38%
+                            </td>
+                            <td><span class="negative">-5%</span></td>
+                            <td><span class="badge badge-danger">未达标</span></td>
+                            <td>↓ 下降</td>
+                            <td>2</td>
+                            <td><span class="badge badge-danger">基础不上</span></td>
+                            <td>必讲</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function selectStudent(element, name) {
+            document.querySelectorAll('.student-item').forEach(item => item.classList.remove('active'));
+            element.classList.add('active');
+        }
+
+        function toggleFilter(btn) {
+            btn.classList.toggle('active');
+        }
+
+        function initCharts() {
+            // 达标分析
+            const passCtx = document.getElementById('passChart');
+            if (passCtx && !passCtx.chart) {
+                passCtx.chart = new Chart(passCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['力学', '电学', '光学', '电磁学', '波学'],
+                        datasets: [
+                            {
+                                label: 'L1基础',
+                                data: [18, 9, 10, 9, 10],
+                                backgroundColor: '#2563eb'
+                            },
+                            {
+                                label: '二级目录',
+                                data: [12, 13, 1, 1, 8],
+                                backgroundColor: '#f97316'
+                            },
+                            {
+                                label: '未达标',
+                                data: [4, 3, 0, 0, 1],
+                                backgroundColor: '#fbbf24'
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { position: 'bottom' } },
+                        scales: { x: { stacked: false }, y: { stacked: false } }
+                    }
+                });
+            }
+
+            // 失分分析
+            const failCtx = document.getElementById('failChart');
+            if (failCtx && !failCtx.chart) {
+                failCtx.chart = new Chart(failCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['力学', '电学', '光学', '电磁学', '波学'],
+                        datasets: [
+                            {
+                                label: '班级失分',
+                                data: [15, 4, 3, 6, 13],
+                                backgroundColor: '#2563eb'
+                            },
+                            {
+                                label: '年级失分',
+                                data: [3, 15, 1, 2, 3],
+                                backgroundColor: '#f97316'
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { position: 'bottom' } },
+                        scales: { x: { stacked: false }, y: { stacked: false } }
+                    }
+                });
+            }
+        }
+
+        window.addEventListener('load', () => {
+            initCharts();
+        });
+    </script>
+</body>
+</html>

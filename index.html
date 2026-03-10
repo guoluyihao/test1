@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>考核列表 - 教师分析系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .header-left h1 {
+            font-size: 28px;
+            color: #1a1a1a;
+            margin-bottom: 8px;
+        }
+
+        .header-left p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .header-info {
+            display: flex;
+            gap: 30px;
+        }
+
+        .info-item {
+            text-align: center;
+        }
+
+        .info-item .number {
+            font-size: 24px;
+            font-weight: bold;
+            color: #2563eb;
+        }
+
+        .info-item .label {
+            font-size: 12px;
+            color: #999;
+            margin-top: 5px;
+        }
+
+        .search-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .search-input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .filter-btn {
+            padding: 12px 20px;
+            background: #f0f0f0;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .filter-btn:hover {
+            background: #e0e0e0;
+        }
+
+        .filter-btn.active {
+            background: #2563eb;
+            color: white;
+            border-color: #2563eb;
+        }
+
+        .exam-list {
+            display: grid;
+            gap: 16px;
+        }
+
+        .exam-card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s;
+            cursor: pointer;
+            border-left: 4px solid #2563eb;
+        }
+
+        .exam-card:hover {
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .exam-card.completed {
+            border-left-color: #10b981;
+        }
+
+        .exam-card.in-progress {
+            border-left-color: #f59e0b;
+        }
+
+        .exam-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 16px;
+        }
+
+        .exam-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1a1a1a;
+        }
+
+        .exam-status {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-completed {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .status-in-progress {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .exam-meta {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #666;
+            font-size: 14px;
+        }
+
+        .meta-icon {
+            width: 24px;
+            height: 24px;
+            background: #f0f0f0;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+        }
+
+        .exam-stats {
+            display: flex;
+            gap: 24px;
+            padding-top: 16px;
+            border-top: 1px solid #f0f0f0;
+        }
+
+        .stat-item {
+            flex: 1;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #2563eb;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #999;
+            margin-top: 4px;
+        }
+
+        .action-btn {
+            display: inline-block;
+            padding: 10px 20px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s;
+            margin-top: 12px;
+        }
+
+        .action-btn:hover {
+            background: #1d4ed8;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .header-info {
+                width: 100%;
+                justify-content: space-around;
+            }
+
+            .exam-meta {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .exam-stats {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <div class="header">
+            <div class="header-left">
+                <h1>📊 考核分析系统</h1>
+                <p>欢迎使用教师考核分析平台</p>
+            </div>
+            <div class="header-info">
+                <div class="info-item">
+                    <div class="number">8</div>
+                    <div class="label">总考核数</div>
+                </div>
+                <div class="info-item">
+                    <div class="number">3</div>
+                    <div class="label">进行中</div>
+                </div>
+                <div class="info-item">
+                    <div class="number">5</div>
+                    <div class="label">已完成</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 搜索和筛选 -->
+        <div class="search-bar">
+            <input type="text" class="search-input" placeholder="搜索考核名称、科目...">
+            <button class="filter-btn active">全部</button>
+            <button class="filter-btn">进行中</button>
+            <button class="filter-btn">已完成</button>
+            <button class="filter-btn">物理</button>
+            <button class="filter-btn">化学</button>
+        </div>
+
+        <!-- 考核列表 -->
+        <div class="exam-list">
+            <!-- 考核卡片 1 -->
+            <div class="exam-card in-progress" onclick="goToExamDetail('exam-detail.html?id=1')">
+                <div class="exam-header">
+                    <div class="exam-title">2024年高考物理模拟考试 - 第一次</div>
+                    <span class="exam-status status-in-progress">进行中</span>
+                </div>
+                <div class="exam-meta">
+                    <div class="meta-item">
+                        <div class="meta-icon">📅</div>
+                        <span>2024-01-15 09:00</span>
+                    </div>
+                    <div class="meta-item">
+                        <div class="meta-icon">📚</div>
+                        <span>物理</span>
+                    </div>
+                    <div class="meta-item">
+                        <div class="meta-icon">👥</div>
+                        <span>高三年级 (12个班级)</span>
+                    </div>
+                    <div class="meta-item">
+                        <div class="meta-icon">⏱️</div>
+                        <span>120分钟</span>
+                    </div>
+                </div>
+                <div class="exam-stats">
+                    <div class="stat-item">
+                        <div class="stat-value">87.5</div>
+                        <div class="stat-label">平均分</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">78%</div>
+                        <div class="stat-label">及格率</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">95</div>
+                        <div class="stat-label">最高分</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">42</div>
+                        <div class="stat-label">最低分</div>
+                    </div>
+                </div>
+                <button class="action-btn">进入分析 →</button>
+            </div>
+
+            <!-- 考核卡片 2 -->
+            <div class="exam-card completed" onclick="goToExamDetail('exam-detail.html?id=2')">
+                <div class="exam-header">
+                    <div class="exam-title">2024年高考化学模拟考试 - 第一次</div>
+                    <span class="exam-status status-completed">已完成</span>
+                </div>
+                <div class="exam-meta">
+                    <div class="meta-item">
+                        <div class="meta-icon">📅</div>
+                        <span>2024-01-10 14:00</span>
+                    </div>
+                    <div class="meta-item">
+                        <div class="meta-icon">📚</div>
+                        <span>化学</span>
+                    </div>
+                    <div class="meta-item">
+                        <div class="meta-icon">👥</div>
+                        <span>高三年级 (12个班级)</span>
+                    </div>
+                    <div class="meta-item">
+                        <div class="meta-icon">⏱️</div>
+                        <span>90分钟</span>
+                    </div>
+                </div>
+                <div class="exam-stats">
+                    <div class="stat-item">
+                        <div class="stat-value">82.3</div>
+                        <div class="stat-label">平均分</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">72%</div>
+                        <div class="stat-label">及格率</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">98</div>
+                        <div class="stat-label">最高分</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">38</div>
+                        <div class="stat-label">最低分</div>
+                    </div>
+                </div>
+                <button class="action-btn">查看分析 →</button>
+            </div>
+
+            <!-- 考核卡片 3 -->
+            <div class="exam-card in-progress" onclick="goToExamDetail('exam-detail.html?id=3')">
+                <div class="exam-header">
+                    <div class="exam-title">2024年高考物理模拟考试 - 第二次</div>
+                    <span class="exam-status status-in-progress">进行中</span>
+                </div>
+                <div class="exam-meta">
+                    <div class="meta-item">
+                        <div class="meta-icon">📅</div>
+                        <span>2024-01-20 09:00</span>
+                    </div>
+                    <div class="meta-item">
+                        <div class="meta-icon">📚</div>
+                        <span>物理</span>
+                    </div>
+                    <div class="meta-item">
+                        <div class="meta-icon">👥</div>
+                        <span>高三年级 (12个班级)</span>
+                    </div>
+                    <div class="meta-item">
+                        <div class="meta-icon">⏱️</div>
+                        <span>120分钟</span>
+                    </div>
+                </div>
+                <div class="exam-stats">
+                    <div class="stat-item">
+                        <div class="stat-value">89.2</div>
+                        <div class="stat-label">平均分</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">81%</div>
+                        <div class="stat-label">及格率</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">97</div>
+                        <div class="stat-label">最高分</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">45</div>
+                        <div class="stat-label">最低分</div>
+                    </div>
+                </div>
+                <button class="action-btn">进入分析 →</button>
+            </div>
+
+            <!-- 考核卡片 4 -->
+            <div class="exam-card completed" onclick="goToExamDetail('exam-detail.html?id=4')">
+                <div class="exam-header">
+                    <div class="exam-title">2024年高考英语模拟考试 - 第一次</div>
+                    <span class="exam-status status-completed">已完成</span>
+                </div>
+                <div class="exam-meta">
+                    <div class="meta-item">
+                        <div class="meta-icon">📅</div>
+                        <span>2024-01-08 10:00</span>
+                    </div>
+                    <div class="meta-item">
+                        <div class="meta-icon">📚</div>
+                        <span>英语</span>
+                    </div>
+                    <div class="meta-item">
+                        <div class="meta-icon">👥</div>
+                        <span>高三年级 (12个班级)</span>
+                    </div>
+                    <div class="meta-item">
+                        <div class="meta-icon">⏱️</div>
+                        <span>120分钟</span>
+                    </div>
+                </div>
+                <div class="exam-stats">
+                    <div class="stat-item">
+                        <div class="stat-value">75.8</div>
+                        <div class="stat-label">平均分</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">65%</div>
+                        <div class="stat-label">及格率</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">92</div>
+                        <div class="stat-label">最高分</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">35</div>
+                        <div class="stat-label">最低分</div>
+                    </div>
+                </div>
+                <button class="action-btn">查看分析 →</button>
+            </div>
+
+            <!-- 考核卡片 5 -->
+            <div class="exam-card completed" onclick="goToExamDetail('exam-detail.html?id=5')">
+                <div class="exam-header">
+                    <div class="exam-title">2024年高考数学模拟考试 - 第一次</div>
+                    <span class="exam-status status-completed">已完成</span>
+                </div>
+                <div class="exam-meta">
+                    <div class="meta-item">
+                        <div class="meta-icon">📅</div>
+                        <span>2024-01-05 09:00</span>
+                    </div>
+                    <div class="meta-item">
+                        <div class="meta-icon">📚</div>
+                        <span>数学</span>
+                    </div>
+                    <div class="meta-item">
+                        <div class="meta-icon">👥</div>
+                        <span>高三年级 (12个班级)</span>
+                    </div>
+                    <div class="meta-item">
+                        <div class="meta-icon">⏱️</div>
+                        <span>120分钟</span>
+                    </div>
+                </div>
+                <div class="exam-stats">
+                    <div class="stat-item">
+                        <div class="stat-value">73.5</div>
+                        <div class="stat-label">平均分</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">58%</div>
+                        <div class="stat-label">及格率</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">95</div>
+                        <div class="stat-label">最高分</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">28</div>
+                        <div class="stat-label">最低分</div>
+                    </div>
+                </div>
+                <button class="action-btn">查看分析 →</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function goToExamDetail(url) {
+            window.location.href = url;
+        }
+
+        // 搜索功能
+        document.querySelector('.search-input').addEventListener('input', function(e) {
+            const keyword = e.target.value.toLowerCase();
+            document.querySelectorAll('.exam-card').forEach(card => {
+                const text = card.textContent.toLowerCase();
+                card.style.display = text.includes(keyword) ? 'block' : 'none';
+            });
+        });
+
+        // 筛选功能
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+            });
+        });
+    </script>
+</body>
+</html>
